@@ -987,7 +987,7 @@ class EmptyCacheCmd(CmdBase):
         empty_cache()
 
 
-class BenchCmd(CmdBase):
+class CompareCmd(CmdBase):
     """Launch the BioImage.IO model prediction comparison app."""
 
     port: int | None = None
@@ -1003,17 +1003,19 @@ class BenchCmd(CmdBase):
     """Model ID, URL, or path. May be specified multiple times."""
 
     def cli_cmd(self) -> None:
-        if find_spec("streamlit") is None:
+        if (compare_spec := find_spec("bioimageio.compare")) is None:
             raise ImportError(
-                "Streamlit is not installed. Install the 'bench' extra with "
-                + "`pip install 'bioimageio.core[bench]'`."
+                "bioimageio.compare is required for the `compare` command, but is not installed."
+                + "Install it with: `pip install 'bioimageio.compare'`."
             )
+        if compare_spec.origin is None:
+            raise ImportError("Could not locate the bioimageio.compare app.")
 
-        app = Path(__file__).with_name("bench.py")
+        app = Path(compare_spec.origin)
         streamlit_args = [] if self.port is None else ["--server.port", str(self.port)]
         result: subprocess.CompletedProcess[Any] | None = None
         interrupted = False
-        with TemporaryDirectory(prefix="bioimageio-bench-") as temp_dir:
+        with TemporaryDirectory(prefix="bioimageio-compare-") as temp_dir:
             state_path = Path(temp_dir) / "state.json"
             app_args = ["--state-path", str(state_path)]
             if self.server is not None:
@@ -1043,13 +1045,15 @@ class BenchCmd(CmdBase):
                 state = self
                 if state_path.is_file():
                     try:
-                        state = BenchCmd.model_validate_json(
+                        state = CompareCmd.model_validate_json(
                             state_path.read_text(encoding="utf-8")
                         )
                     except ValueError as exc:
-                        logger.warning("Could not read final bench state: {}", exc)
+                        logger.warning(
+                            "Could not read final bioimageio.compare state: {}", exc
+                        )
 
-                command = ["bioimageio", "bench"]
+                command = ["bioimageio", "compare"]
                 if self.port is not None:
                     command.extend(("--port", str(self.port)))
                 if state.server is not None:
@@ -1060,7 +1064,8 @@ class BenchCmd(CmdBase):
                     command.extend(("--model", source))
 
                 print(
-                    "\nRecreate this bench session with:\n  " + shlex.join(command),
+                    "\nRecreate this bioimageio.compare session with:\n  "
+                    + shlex.join(command),
                     flush=True,
                 )
 
@@ -1151,7 +1156,7 @@ class Bioimageio(
     empty_cache: CliSubCommand[EmptyCacheCmd] = Field(alias="empty-cache")
     """Empty the bioimageio cache directory."""
 
-    bench: CliSubCommand[BenchCmd]
+    compare: CliSubCommand[CompareCmd]
     """Launch the model prediction comparison app."""
 
     server: CliSubCommand[ServerCmd]

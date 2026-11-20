@@ -84,7 +84,7 @@ def run_subprocess(
     "args",
     [
         ["--help"],
-        ["bench", "--help"],
+        ["compare", "--help"],
         ["add-weights", "unet2d_nuclei_broad_model", "tmp_path"],
         [
             "package",
@@ -132,18 +132,20 @@ def test_cli(
 
 
 @pytest.mark.parametrize("port", [None, 8765])
-def test_bench_cli_arguments(
+def test_compare_cli_arguments(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     port: int | None,
 ):
     from bioimageio.core import cli
 
-    def find_streamlit(name: str) -> ModuleSpec:
-        assert name == "streamlit"
-        return ModuleSpec(name, loader=None)
+    app_path = Path("/path/to/bioimageio/compare.py")
 
-    monkeypatch.setattr(cli, "find_spec", find_streamlit)
+    def find_compare(name: str) -> ModuleSpec:
+        assert name == "bioimageio.compare"
+        return ModuleSpec(name, loader=None, origin=str(app_path))
+
+    monkeypatch.setattr(cli, "find_spec", find_compare)
     command: list[str] = []
 
     def run_streamlit(
@@ -167,7 +169,7 @@ def test_bench_cli_arguments(
 
     monkeypatch.setattr(subprocess, "run", run_streamlit)
     with pytest.raises(SystemExit) as exit_info:
-        cli.BenchCmd(
+        cli.CompareCmd(
             port=port,
             server="https://example.com",
             data=["a.npy", "b.npy"],
@@ -175,6 +177,7 @@ def test_bench_cli_arguments(
         ).cli_cmd()
 
     assert exit_info.value.code == 0
+    assert command[4] == str(app_path)
     if port is None:
         assert "--server.port" not in command
     else:
@@ -196,7 +199,7 @@ def test_bench_cli_arguments(
         "model-b",
     ]
     assert (
-        "bioimageio bench "
+        "bioimageio compare "
         + ("" if port is None else f"--port {port} ")
         + "--server https://final.example.com "
         + "--data 'final data.npy' --model final-model"
@@ -210,8 +213,8 @@ def test_bench_cli_arguments(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(subprocess, "run", interrupt_streamlit)
-    cli.BenchCmd(model=["fallback-model"]).cli_cmd()
-    assert "bioimageio bench --model fallback-model" in capsys.readouterr().out
+    cli.CompareCmd(model=["fallback-model"]).cli_cmd()
+    assert "bioimageio compare --model fallback-model" in capsys.readouterr().out
 
 
 def test_empty_cache(tmp_path: Path, unet2d_nuclei_broad_model: str):
