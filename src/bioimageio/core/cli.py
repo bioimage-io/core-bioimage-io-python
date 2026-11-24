@@ -1003,12 +1003,13 @@ class CompareCmd(CmdBase):
     """Model ID, URL, or path. May be specified multiple times."""
 
     def cli_cmd(self) -> None:
-        if (compare_spec := find_spec("bioimageio.compare")) is None:
+        if find_spec("bioimageio.compare") is None:
             raise ImportError(
                 "bioimageio.compare is required for the `compare` command, but is not installed."
                 + "Install it with: `pip install 'bioimageio.compare'`."
             )
-        if compare_spec.origin is None:
+        compare_spec = find_spec("bioimageio.compare.app")
+        if compare_spec is None or compare_spec.origin is None:
             raise ImportError("Could not locate the bioimageio.compare app.")
 
         app = Path(compare_spec.origin)

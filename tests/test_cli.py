@@ -139,11 +139,14 @@ def test_compare_cli_arguments(
 ):
     from bioimageio.core import cli
 
-    app_path = Path("/path/to/bioimageio/compare.py")
+    app_path = Path("/path/to/bioimageio/compare/app.py")
 
-    def find_compare(name: str) -> ModuleSpec:
-        assert name == "bioimageio.compare"
-        return ModuleSpec(name, loader=None, origin=str(app_path))
+    def find_compare(name: str) -> ModuleSpec | None:
+        if name == "bioimageio.compare":
+            return ModuleSpec(name, loader=None, origin="/path/to/compare/__init__.py")
+        if name == "bioimageio.compare.app":
+            return ModuleSpec(name, loader=None, origin=str(app_path))
+        return None
 
     monkeypatch.setattr(cli, "find_spec", find_compare)
     command: list[str] = []
@@ -215,6 +218,25 @@ def test_compare_cli_arguments(
     monkeypatch.setattr(subprocess, "run", interrupt_streamlit)
     cli.CompareCmd(model=["fallback-model"]).cli_cmd()
     assert "bioimageio compare --model fallback-model" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("missing", ["package", "app", "origin"])
+def test_compare_cli_missing_app(monkeypatch: pytest.MonkeyPatch, missing: str):
+    from bioimageio.core import cli
+
+    def find_compare(name: str) -> ModuleSpec | None:
+        if name == "bioimageio.compare":
+            return None if missing == "package" else ModuleSpec(name, loader=None)
+        if name == "bioimageio.compare.app":
+            if missing == "app":
+                return None
+            return ModuleSpec(name, loader=None)
+        raise AssertionError(f"Unexpected module: {name}")
+
+    monkeypatch.setattr(cli, "find_spec", find_compare)
+    message = "not installed" if missing == "package" else "Could not locate"
+    with pytest.raises(ImportError, match=message):
+        cli.CompareCmd().cli_cmd()
 
 
 def test_empty_cache(tmp_path: Path, unet2d_nuclei_broad_model: str):
