@@ -211,7 +211,8 @@ jobs:
         shell: bash -l {0}
         run: |
           mkdir -p ./pkgs/noarch
-          conda-build -c conda-forge conda-recipe --output-folder ./pkgs
+          # pin python: unbounded `>=3.10` resolves to the newest python (3.15) which crashes the solver
+          conda-build -c conda-forge --python 3.12 conda-recipe --output-folder ./pkgs
         env:
           BIOIMAGEIO_CACHE_PATH: ${{ github.workspace }}/bioimageio_cache
 
