@@ -97,7 +97,8 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -e .[dev,partners] numpy==${{matrix.numpy-version}}.*
+          # TensorFlow 2.22 wheels require the NumPy 2 C API.
+          pip install -e .[dev,partners] numpy==${{matrix.numpy-version}}.* "${{ matrix.numpy-version == 1 && 'tensorflow<2.22' || 'tensorflow' }}"
       - name: Pyright
         if: matrix.run-expensive-tests # pyright is not expensive, but we only want to run it once due to otherwise inconsistent typing
         run: |
