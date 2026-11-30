@@ -54,7 +54,7 @@ test:
     - tests
   requires:
     {% for dep in pyproject['project']['optional-dependencies']['dev'] %}
-      {% if 'torch' not in dep and 'bioio-bioformats' not in dep %}
+      {% if 'torch' not in dep and 'bioio-bioformats' not in dep and dep != 'jax' %}
       - {{ dep.replace('[array]', '').replace('[mcp]', '').replace(';python_version>="3.11" and python_version<"3.14"', '').replace(';python_version<"3.10"', '').replace(';python_version<"3.15"', '').replace(';python_version>="3.11"', '').replace(';python_version>="3.12"', '').lower().replace('_', '-') }}
       {% endif %}
     {% endfor %}
