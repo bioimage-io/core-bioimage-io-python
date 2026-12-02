@@ -7,7 +7,7 @@ package:
   version: {{ version }}
 
 source:
-  path: ../src
+  path: ..
 
 build:
   number: 0
