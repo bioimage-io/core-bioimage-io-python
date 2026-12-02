@@ -3,9 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from typing import Any
-
-from torch import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .axis import PerAxis
 from .common import MemberId

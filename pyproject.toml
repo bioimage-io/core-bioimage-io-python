@@ -39,12 +39,7 @@ Documentation = "https://bioimage-io.github.io/core-bioimage-io-python/bioimagei
 Source = "https://github.com/bioimage-io/core-bioimage-io-python"
 
 [project.optional-dependencies]
-onnx = [
-    "onnx",
-    "onnxruntime",
-    "onnxscript",
-    'onnx_ir!=0.1.14;python_version<"3.10"', # uses typing.Concatentate which requires py>=3.10
-]
+onnx = ["onnx", "onnxruntime", "onnxscript"]
 pytorch = ["torch>=1.6,<3", "torchvision>=0.21", "keras>=3.0,<4", "safetensors"]
 tensorflow = ["tensorflow", "keras>=2.15,<4", "h5py"]
 partners = [

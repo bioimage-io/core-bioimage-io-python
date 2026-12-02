@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import zarr
 from loguru import logger
+
+if TYPE_CHECKING:
+    import zarr
 
 
 def open_zarr_multiscale_array(
     uri: str,
 ) -> tuple[zarr.Array[Any], Any]:
     """Open a zarr multiscale array from a URI"""
+    import zarr
+
     ms, _uri_to_parent, sub_uri = _recurse_url_to_find_group(uri)
 
     zarr_array_or_group = zarr.open(uri)
@@ -34,6 +38,8 @@ def _recurse_url_to_find_group(uri: str) -> tuple[Any, str, str]:
      - the valid Multiscale
      - root URI of the multiscales group
      - scale sub-URI"""
+    import zarr
+
     uri = uri.rstrip("/")
     i = len(uri)
     parent_group = None
@@ -122,6 +128,8 @@ def _ms_from_group(zarr_group: zarr.Group, must_have_dataset: str | None = None)
 
 
 def _get_shape_callable(zarr_group: zarr.Group):
+    import zarr
+
     def get_shape(path: str):
         zarr_array = zarr_group[path]
         assert isinstance(zarr_array, zarr.Array)

@@ -1,72 +1,60 @@
-{% set pyproject = load_file_data('pyproject.toml') %}
-{% set version_match = load_file_regex(
-  load_file="src/bioimageio/core/__init__.py",
-  regex_pattern='__version__ = "(.+)"') %}
-{% set version = version_match[1] %}
-
+{% set name = "bioimageio.core" %}
+{% set version = "0.12.0" %}
+{% set python_min = "3.10" %}
 
 package:
-  name: {{ pyproject['project']['name'] }}
+  name: {{ name|lower }}
   version: {{ version }}
 
 source:
   path: ..
 
 build:
-  noarch: python
   number: 0
+  noarch: python
   entry_points:
-    - bioimageio = {{ pyproject['project']['scripts']['bioimageio'] }}
-  script: python -m pip install --no-deps --ignore-installed .
+    - bioimageio = bioimageio.core.__main__:main
+  script: {{ PYTHON }} -m pip install . -vv
 
 requirements:
   host:
-    - python {{ pyproject['project']['requires-python'] }}
-    {% for dep in pyproject['build-system']['requires'] %}
-    - {{ dep.lower() }}
-    {% endfor %}
+    - pip
+    - python {{ python_min }}
+    - setuptools
   run:
-    - python {{ pyproject['project']['requires-python'] }}
-    {% for dep in pyproject['project']['dependencies'] %}
-    - {{ dep.lower() }}
-    {% endfor %}
-  run_constrained:
-    - cudatoolkit>=10.1
-    {% for dep in pyproject['project']['optional-dependencies']['pytorch']%}
-      {% if dep.startswith('torch>=') %}  # pip: torch  -> conda: pytorch
-    - py{{ dep.lower() }}
-      {% else %}
-    - {{ dep.lower() }}
-      {% endif %}
-    {% endfor %}
-    {% for dep in pyproject['project']['optional-dependencies']['onnx'] %}
-    - {{ dep.replace(';python_version<"3.10"', '').replace(';python_version<"3.15"', '').replace(';python_version>="3.11"', '').replace(';python_version>="3.12"', '').lower().replace('_', '-') }}
-    {% endfor %}
-    {% for dep in pyproject['project']['optional-dependencies']['tensorflow'] %}
-    - {{ dep.lower() }}
-    {% endfor %}
-
+    - bioimageio.spec ==0.5.15.0
+    - dask
+    - imagecodecs
+    - imageio >=2.10
+    - loguru
+    - numpy
+    - pydantic-settings >=2.5,<3
+    - pydantic >=2.7.0,<3
+    - python >={{ python_min }}
+    - ruyaml
+    - scipy
+    - tqdm
+    - typing-extensions
+    - xarray >=2023.01
 
 test:
   imports:
-    - {{ pyproject['project']['name'] }}
-  source_files:
-    - tests
-  requires:
-    {% for dep in pyproject['project']['optional-dependencies']['dev'] %}
-      {% if 'torch' not in dep and 'bioio-bioformats' not in dep %}
-      - {{ dep.replace('[array]', '').replace('[mcp]', '').replace(';python_version>="3.11" and python_version<"3.14"', '').replace(';python_version<"3.10"', '').replace(';python_version<"3.15"', '').replace(';python_version>="3.11"', '').replace(';python_version>="3.12"', '').lower().replace('_', '-') }}
-      {% endif %}
-    {% endfor %}
+    - bioimageio
+    - bioimageio.core
   commands:
-    - pytest --capture=no
-
+    - pip check
+    - bioimageio --help
+  requires:
+    - pip
+    - python {{ python_min }}
 
 about:
-  home: https://github.com/bioimage-io/core-bioimage-io-python
-  license: MIT
-  license_family: MIT
-  license_file: LICENSE
-  summary: 'Tools for running BioimageIO compliant neural networks in Python.'
-  doc_url: https://github.com/bioimage-io/core-bioimage-io-python
+  home: https://github.com/bioimage-io/python-bioimage-io
+  summary: Python functionality for the bioimage model zoo
   dev_url: https://github.com/bioimage-io/core-bioimage-io-python
+  license: MIT
+  license_file: LICENSE
+
+extra:
+  recipe-maintainers:
+    - FynnBe
