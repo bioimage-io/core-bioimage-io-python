@@ -7,7 +7,7 @@ package:
   version: {{ version }}
 
 source:
-  url: ../dist/bioimageio_core-{{ version }}.tar.gz
+  path: ../src
 
 build:
   number: 0
