@@ -1004,13 +1004,13 @@ conda<span class="w"> </span>activate<span class="w"> </span>bioimageio-affable-
 <h2 id="test-modelenvironment">Test model+environment<a class="headerlink" href="#test-modelenvironment" title="Anchor link to this section for reference">¤</a></h2>
 <p>Test a bioimageio compatible model, e.g. "affable-shark" in an active Python environment:</p>
 <div class="language-ansi highlight"><pre><span></span><code>bioimageio test affable-shark
-<span class=" -Color -Color-Green">0:00:02.129084</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
+<span class=" -Color -Color-Green">0:00:01.691657</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
 <span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
 <span class=" -Color -Color-Bold"> 'test',</span>
 <span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:02.129634</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
+<span class=" -Color -Color-Green">0:00:01.692485</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
 <span class=" -Color -Color-Bold">{'test': {'source': 'affable-shark'}}</span>
-<span class=" -Color -Color-Green">0:00:02.129793</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
+<span class=" -Color -Color-Green">0:00:01.692730</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
 <span class=" -Color -Color-Bold">{'test': {'determinism': 'seed_only',</span>
 <span class=" -Color -Color-Bold">          'devices': None,</span>
 <span class=" -Color -Color-Bold">          'format_version': 'discover',</span>
@@ -1020,33 +1020,33 @@ conda<span class="w"> </span>activate<span class="w"> </span>bioimageio-affable-
 <span class=" -Color -Color-Bold">          'summary': ['display'],</span>
 <span class=" -Color -Color-Bold">          'weight_format': 'all',</span>
 <span class=" -Color -Color-Bold">          'working_dir': None}}</span>
-<span class=" -Color -Color-Green">0:00:03.340093</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
+<span class=" -Color -Color-Green">0:00:03.109687</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
 <span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:04.046982</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:01:25.251245</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:26.146289</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.39, forward time per call: cpu: 0.39</span>
-<span class=" -Color -Color-Green">0:01:26.677065</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:27.099754</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
-<span class=" -Color -Color-Green">0:01:27.099952</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
-<span class=" -Color -Color-Green">0:01:27.947791</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 0.83, forward time per call: cpu: 0.42</span>
-<span class=" -Color -Color-Green">0:01:28.440416</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'pytorch_state_dict' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
-<span class=" -Color -Color-Green">0:01:28.441451</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:28.683634</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
-<span class=" -Color -Color-Green">0:01:29.190320</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:00:03.874492</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
+<span class=" -Color -Color-Green">0:01:31.642435</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:01:33.185834</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.83, forward time per call: cpu: 0.83</span>
+<span class=" -Color -Color-Green">0:01:33.607421</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:01:34.407834</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
+<span class=" -Color -Color-Green">0:01:34.408059</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
+<span class=" -Color -Color-Green">0:01:36.161687</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 1.7, forward time per call: cpu: 0.87</span>
+<span class=" -Color -Color-Green">0:01:36.547459</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'pytorch_state_dict' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
+<span class=" -Color -Color-Green">0:01:36.548716</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:01:36.933011</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
+<span class=" -Color -Color-Green">0:01:37.330798</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
 /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
   warnings.warn(
-<span class=" -Color -Color-Green">0:01:29.774685</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.37, forward time per call: cpu: 0.37</span>
-<span class=" -Color -Color-Green">0:01:30.297191</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:01:38.504728</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.86, forward time per call: cpu: 0.86</span>
+<span class=" -Color -Color-Green">0:01:38.896709</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
 /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
   warnings.warn(
-<span class=" -Color -Color-Green">0:01:30.746159</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
-<span class=" -Color -Color-Green">0:01:30.746351</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
-<span class=" -Color -Color-Green">0:01:31.574545</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 0.81, forward time per call: cpu: 0.41</span>
-<span class=" -Color -Color-Green">0:01:32.097481</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'torchscript' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
-<span class=" -Color -Color-Green">0:01:32.098538</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:01:39.680147</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
+<span class=" -Color -Color-Green">0:01:39.680376</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
+<span class=" -Color -Color-Green">0:01:41.370282</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 1.7, forward time per call: cpu: 0.83</span>
+<span class=" -Color -Color-Green">0:01:41.759531</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'torchscript' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
+<span class=" -Color -Color-Green">0:01:41.760765</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
 /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
   warnings.warn(
-<span class=" -Color -Color-Green">0:01:32.368547</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
+<span class=" -Color -Color-Green">0:01:42.105708</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
 
 
  ✔️               bioimageio format validation                                               
@@ -1233,14 +1233,14 @@ options:
 </code></pre></div>
 <p>Create a local example and run prediction locally:</p>
 <div class="language-ansi highlight"><pre><span></span><code>bioimageio predict affable-shark --example
-<span class=" -Color -Color-Green">0:00:02.065107</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
+<span class=" -Color -Color-Green">0:00:01.660952</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
 <span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
 <span class=" -Color -Color-Bold"> 'predict',</span>
 <span class=" -Color -Color-Bold"> 'affable-shark',</span>
 <span class=" -Color -Color-Bold"> '--example']</span>
-<span class=" -Color -Color-Green">0:00:02.065724</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
+<span class=" -Color -Color-Green">0:00:01.661891</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
 <span class=" -Color -Color-Bold">{'predict': {'example': True, 'source': 'affable-shark'}}</span>
-<span class=" -Color -Color-Green">0:00:02.065904</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
+<span class=" -Color -Color-Green">0:00:01.662167</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
 <span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
 <span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
 <span class=" -Color -Color-Bold">             'devices': None,</span>
@@ -1254,10 +1254,10 @@ options:
 <span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
 <span class=" -Color -Color-Bold">             'stats': 'precomputed_statistics.json',</span>
 <span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.852781</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
+<span class=" -Color -Color-Green">0:00:02.331879</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
 <span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.953613</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:00:01.988768</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
+<span class=" -Color -Color-Green">0:00:03.372985</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
+<span class=" -Color -Color-Green">0:00:01.656682</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
 <span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
 <span class=" -Color -Color-Bold"> 'predict',</span>
 <span class=" -Color -Color-Bold"> '--preview',</span>
@@ -1267,7 +1267,7 @@ options:
 <span class=" -Color -Color-Bold"> '--inputs=[["affable-shark_example/input0/001.tif"]]',</span>
 <span class=" -Color -Color-Bold"> '--outputs=affable-shark_example/outputs/{output_id}/{sample_id}.tif',</span>
 <span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:01.989580</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
+<span class=" -Color -Color-Green">0:00:01.658011</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
 <span class=" -Color -Color-Bold">{'predict': {'blockwise': 'False',</span>
 <span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
 <span class=" -Color -Color-Bold">             'outputs': ['affable-shark_example/outputs/{output_id}/{sample_id}.tif'],</span>
@@ -1275,7 +1275,7 @@ options:
 <span class=" -Color -Color-Bold">             'preview': True,</span>
 <span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
 <span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json'}}</span>
-<span class=" -Color -Color-Green">0:00:01.989773</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
+<span class=" -Color -Color-Green">0:00:01.658369</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
 <span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
 <span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
 <span class=" -Color -Color-Bold">             'devices': None,</span>
@@ -1289,16 +1289,16 @@ options:
 <span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
 <span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json',</span>
 <span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.815411</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
+<span class=" -Color -Color-Green">0:00:02.337020</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
 <span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.424062</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
+<span class=" -Color -Color-Green">0:00:03.013668</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
 🛈 bioimageio prediction preview structure:
 {'{sample_id}': {'inputs': {'{input_id}': '&lt;input path&gt;'},
                  'outputs': {'{output_id}': '&lt;output path&gt;'}}}
 🔎 bioimageio prediction preview output:
 {'1': {'inputs': {'input0': PosixPath('affable-shark_example/input0/001.tif')},
        'outputs': {'output0': PosixPath('affable-shark_example/outputs/output0/1.tif')}}}
-<span class=" -Color -Color-Green">0:00:01.977605</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
+<span class=" -Color -Color-Green">0:00:01.691246</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
 <span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
 <span class=" -Color -Color-Bold"> 'predict',</span>
 <span class=" -Color -Color-Bold"> '--overwrite',</span>
@@ -1307,14 +1307,14 @@ options:
 <span class=" -Color -Color-Bold"> '--inputs=[["affable-shark_example/input0/001.tif"]]',</span>
 <span class=" -Color -Color-Bold"> '--outputs=affable-shark_example/outputs/{output_id}/{sample_id}.tif',</span>
 <span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:01.978396</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
+<span class=" -Color -Color-Green">0:00:01.692550</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
 <span class=" -Color -Color-Bold">{'predict': {'blockwise': 'False',</span>
 <span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
 <span class=" -Color -Color-Bold">             'outputs': ['affable-shark_example/outputs/{output_id}/{sample_id}.tif'],</span>
 <span class=" -Color -Color-Bold">             'overwrite': True,</span>
 <span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
 <span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json'}}</span>
-<span class=" -Color -Color-Green">0:00:01.978596</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
+<span class=" -Color -Color-Green">0:00:01.692884</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
 <span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
 <span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
 <span class=" -Color -Color-Bold">             'devices': None,</span>
@@ -1328,17 +1328,17 @@ options:
 <span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
 <span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json',</span>
 <span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.901833</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
+<span class=" -Color -Color-Green">0:00:02.719228</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
 <span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.496289</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:00:03.502077</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
+<span class=" -Color -Color-Green">0:00:03.370397</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
+<span class=" -Color -Color-Green">0:00:04.701048</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
 
-predict with affable-shark:   0%|          | 0/1 [00:00&lt;?, ?sample/s]<span class=" -Color -Color-Green">0:00:03.733720</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Loaded tensor Frozen({'batch': 1, 'channel': 1, 'y': 256, 'x': 256}) with tifffile</span>
-<span class=" -Color -Color-Green">0:00:03.858673</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Saving tensor to affable-shark_example/outputs/output0/1.tif with tifffile</span>
+predict with affable-shark:   0%|          | 0/1 [00:00&lt;?, ?sample/s]<span class=" -Color -Color-Green">0:00:05.041992</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Loaded tensor Frozen({'batch': 1, 'channel': 1, 'y': 256, 'x': 256}) with tifffile</span>
+<span class=" -Color -Color-Green">0:00:05.183957</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Saving tensor to affable-shark_example/outputs/output0/1.tif with tifffile</span>
 
-predict with affable-shark: 100%|██████████| 1/1 [00:00&lt;00:00,  1.63sample/s]
-predict with affable-shark: 100%|██████████| 1/1 [00:00&lt;00:00,  1.63sample/s]
-<span class=" -Color -Color-Green">0:00:04.339008</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.47, forward time per call: cpu: 0.47</span>
+predict with affable-shark: 100%|██████████| 1/1 [00:01&lt;00:00,  1.15s/sample]
+predict with affable-shark: 100%|██████████| 1/1 [00:01&lt;00:00,  1.15s/sample]
+<span class=" -Color -Color-Green">0:00:06.184183</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.97, forward time per call: cpu: 0.97</span>
 🎉 Sucessfully ran example prediction!
 To predict the example input using the CLI example config file affable-shark_example/bioimageio-cli.yaml, execute `bioimageio predict` from affable-shark_example:
 $ cd affable-shark_example
