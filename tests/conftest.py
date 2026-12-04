@@ -6,7 +6,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from loguru import logger
-from pytest import FixtureRequest, fixture
+from pytest import FixtureRequest, MonkeyPatch, fixture
 
 from bioimageio.core import enable_determinism
 from bioimageio.spec import __version__ as bioimageio_spec_version
@@ -32,6 +32,15 @@ try:
 except ImportError:
     onnxruntime = None
 skip_onnx = onnxruntime is None
+
+
+@fixture
+def use_cpu_onnx_provider(monkeypatch: MonkeyPatch) -> None:
+    if onnxruntime is not None:
+        monkeypatch.setattr(
+            onnxruntime, "get_available_providers", lambda: ["CPUExecutionProvider"]
+        )
+
 
 try:
     import tensorflow
