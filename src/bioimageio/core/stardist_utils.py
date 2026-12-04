@@ -372,6 +372,15 @@ def _create_model_descr(
     overlap_label: int | None,
 ):
     try:
+        from importlib.metadata import metadata
+
+        from keras import (  # pyright: ignore[reportMissingTypeStubs]
+            __version__ as keras_version,
+        )
+        from tensorflow import (
+            __version__ as tf_version,  # pyright: ignore[reportUnknownVariableType]
+        )
+
         from bioimageio.core import MemberId, Tensor
         from bioimageio.core.io import save_tensor
         from bioimageio.spec import InvalidDescr
@@ -406,18 +415,6 @@ def _create_model_descr(
             TensorId,
             Version,
             WeightsDescr,
-        )
-
-        try:
-            from importlib.metadata import metadata
-        except ImportError:
-            from importlib_metadata import metadata
-
-        from keras import (  # pyright: ignore[reportMissingTypeStubs]
-            __version__ as keras_version,
-        )
-        from tensorflow import (
-            __version__ as tf_version,  # pyright: ignore[reportUnknownVariableType]
         )
     except Exception as e:
         raise RuntimeError(_BIOIMAGEIO_LIBRARIES_ARE_MISSING) from e
