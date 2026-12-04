@@ -6,6 +6,7 @@ from typing import Any, cast
 import dask.array as da
 import numpy as np
 import pytest
+import xarray as xr
 from dask.base import compute  # pyright: ignore[reportUnknownVariableType]
 from dask.callbacks import Callback
 from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
@@ -13,6 +14,7 @@ from numpy.typing import NDArray
 from xarray.testing import assert_allclose  # pyright: ignore[reportUnknownVariableType]
 
 from bioimageio.core import stat_calculators
+from bioimageio.core._utils.type_hints import cast_and_assert
 from bioimageio.core.axis import AxisId
 from bioimageio.core.common import MemberId
 from bioimageio.core.proc_ops import (
@@ -62,7 +64,11 @@ _DATASET_TYPES = (DatasetMean, DatasetVar, DatasetStd, DatasetQuantile)
 def _sample(data: NDArray[np.float64], lazy: bool) -> Sample:
     tensor = Tensor(data, dims=_DIMS)
     if lazy:
-        tensor = Tensor.from_xarray(tensor.data.chunk(dict(zip(_DIMS, (1, 1, 2, 3)))))
+        tensor = Tensor.from_xarray(
+            cast_and_assert(
+                xr.DataArray, tensor.data.chunk(dict(zip(_DIMS, (1, 1, 2, 3))))
+            )
+        )
     return Sample(id=None, members={_MEMBER: tensor}, stat={})
 
 
