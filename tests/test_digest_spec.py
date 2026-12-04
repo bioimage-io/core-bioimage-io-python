@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from bioimageio.core import AxisId, MemberId, Tensor
+from bioimageio.core._utils.type_hints import cast_and_assert
 from bioimageio.core.digest_spec import (
     create_sample_for_model,
     transpose_inputs_for_model,
@@ -110,7 +111,7 @@ def test_transpose_allows_omitting_optional_input(two_input_model: v0_5.ModelDes
     assert transposed[MemberId("required")].dims == ("batch", "x")
     np.testing.assert_array_equal(
         transposed[MemberId("required")].to_numpy(),
-        tensor.to_numpy().T,
+        cast_and_assert(np.ndarray, tensor.to_numpy().T),
     )
 
 

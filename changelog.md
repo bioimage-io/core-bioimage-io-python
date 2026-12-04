@@ -1,3 +1,7 @@
+### 0.12.1 (not yet released)
+
+- add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
+
 ### 0.12.0
 
 - bump spec to 0.5.15.0

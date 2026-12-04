@@ -224,6 +224,7 @@ class MeanVarStdCalculator:
             self._mean = mean_b
             self._m2 = m2_b
         else:
+            assert self._m2 is not None
             n_a = self._n
             mean_a = self._mean
             m2_a = self._m2

@@ -72,20 +72,22 @@ class TensorMetaData:
     physical_scale_unit: PerAxis[str | None] | None
 
 
+_Compatible: TypeAlias = Union[
+    "Tensor",
+    xr.DataArray,
+    xr.Variable,  # pyright: ignore[reportMissingTypeArgument] (xr.Variable became generic in xarray 2026.12.0)
+    _SupportsArray,
+    Sequence[Any],
+    "np.generic[Any]",
+    float,
+]
+
+
 # TODO: complete docstrings
 # TODO: in the long run---with improved typing in xarray---we should probably replace `Tensor` with xr.DataArray
-class Tensor(MagicTensorOpsMixin):
+class Tensor(MagicTensorOpsMixin[_Compatible]):
     """A wrapper around an xr.DataArray for better integration with bioimageio.spec
     and improved type annotations."""
-
-    _Compatible: TypeAlias = Union[
-        "Tensor",
-        xr.DataArray,
-        xr.Variable,
-        _SupportsArray,
-        Sequence[Any],
-        "np.generic[Any]",
-    ]
 
     def __init__(
         self,
@@ -166,7 +168,7 @@ class Tensor(MagicTensorOpsMixin):
 
     def _binary_op(
         self,
-        other: _Compatible,
+        other: _Compatible,  # pyright: ignore[reportUnknownParameterType]
         f: Callable[[Any, Any], Any],
         reflexive: bool = False,
     ) -> Self:
@@ -337,7 +339,7 @@ class Tensor(MagicTensorOpsMixin):
 
     def _inplace_binary_op(
         self,
-        other: _Compatible,
+        other: _Compatible,  # pyright: ignore[reportUnknownParameterType]
         f: Callable[[Any, Any], Any],
     ) -> Self:
         _ = cast(

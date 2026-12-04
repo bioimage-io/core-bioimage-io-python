@@ -224,6 +224,9 @@ class StardistPostprocessing3D(
             b=self.b,  # pyright: ignore[reportArgumentType]
         )
 
+        if len(points) == 0:
+            return np.zeros(spatial_shape, dtype=np.int32)
+
         labels = polyhedron_to_label(  # pyright: ignore[reportUnknownVariableType]
             disti,
             points,
