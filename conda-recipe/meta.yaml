@@ -22,7 +22,7 @@ requirements:
     - python {{ python_min }}
     - setuptools
   run:
-    - bioimageio.spec ==0.5.15.0
+    - bioimageio.spec ==0.5.16.0
     - dask
     - imagecodecs
     - imageio >=2.10

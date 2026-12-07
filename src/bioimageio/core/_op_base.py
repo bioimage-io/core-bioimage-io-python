@@ -63,8 +63,8 @@ class BlockwiseOperator(Operator):
 
 
 @dataclass(frozen=True)
-class SimpleOperator(BlockwiseOperator):
-    """Convenience base class for blockwise operators with a single input and single output."""
+class _SimpleOperatorBase(Operator):
+    """Shared implementation of operators with a single input and single output."""
 
     input: MemberId
     output: MemberId
@@ -96,3 +96,13 @@ class SimpleOperator(BlockwiseOperator):
 
     @abstractmethod
     def _apply(self, x: Tensor, stat: Stat) -> Tensor: ...
+
+
+@dataclass(frozen=True)
+class SimpleBlockwiseOperator(_SimpleOperatorBase, BlockwiseOperator):
+    """Convenience base class for blockwise operators with a single input and single output."""
+
+
+@dataclass(frozen=True)
+class SimpleSamplewiseOperator(_SimpleOperatorBase, SamplewiseOperator):
+    """Convenience base class for samplewise operators with a single input and single output."""

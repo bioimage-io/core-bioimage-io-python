@@ -13,6 +13,7 @@ from typing import (
     cast,
 )
 
+import dask.array as da
 import numpy as np
 import scipy  # pyright: ignore[reportMissingTypeStubs]
 import xarray as xr
@@ -29,7 +30,9 @@ from ._op_base import (
     BlockwiseOperator,
     Operator,
     SamplewiseOperator,
-    SimpleOperator,
+    SimpleBlockwiseOperator,
+    SimpleSamplewiseOperator,
+    _SimpleOperatorBase,  # pyright: ignore[reportPrivateUsage]
     get_relevant_preceding_ops,
 )
 from ._ops_cellpose import CellposeFlowDynamics
@@ -180,7 +183,7 @@ class UpdateStats(SamplewiseOperator):
 
 
 @dataclass(frozen=True)
-class Binarize(SimpleOperator):
+class Binarize(SimpleBlockwiseOperator):
     """'output = tensor > threshold'."""
 
     threshold: float | Sequence[float]
@@ -230,7 +233,7 @@ class Binarize(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Clip(SimpleOperator):
+class Clip(SimpleBlockwiseOperator):
     min: float | SampleQuantile | DatasetQuantile | None = None
     """minimum value for clipping"""
     max: float | SampleQuantile | DatasetQuantile | None = None
@@ -386,7 +389,7 @@ class Clip(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class EnsureDtype(SimpleOperator):
+class EnsureDtype(SimpleBlockwiseOperator):
     dtype: DTypeStr
 
     @classmethod
@@ -406,7 +409,7 @@ class EnsureDtype(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ScaleLinear(SimpleOperator):
+class ScaleLinear(SimpleBlockwiseOperator):
     gain: float | tuple[float, ...] = 1.0
     """multiplicative factor"""
 
@@ -511,7 +514,7 @@ class ScaleLinear(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ScaleMeanVariance(SimpleOperator):
+class ScaleMeanVariance(SimpleBlockwiseOperator):
     axes: Sequence[AxisId] | None = None
     reference_tensor: MemberId | None = None
     eps: float = 1e-6
@@ -655,7 +658,7 @@ def _get_axes(
 
 
 @dataclass(frozen=True)
-class ScaleRange(SimpleOperator):
+class ScaleRange(SimpleBlockwiseOperator):
     _lower: SampleQuantile | DatasetQuantile | None = field(
         default=None, repr=False, compare=False
     )
@@ -757,7 +760,7 @@ class ScaleRange(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Sigmoid(SimpleOperator):
+class Sigmoid(SimpleBlockwiseOperator):
     """1 / (1 + e^(-input))."""
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
@@ -784,7 +787,7 @@ class Sigmoid(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Softmax(SimpleOperator):
+class Softmax(SimpleBlockwiseOperator):
     """Softmax activation function."""
 
     axis: AxisId = CHANNEL_AXIS_ID
@@ -810,7 +813,7 @@ class Softmax(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ZeroMeanUnitVariance(SimpleOperator):
+class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
     """normalize to zero mean, unit variance."""
 
     mean: MeanMeasure
@@ -864,7 +867,7 @@ class ZeroMeanUnitVariance(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class FixedZeroMeanUnitVariance(SimpleOperator):
+class FixedZeroMeanUnitVariance(SimpleBlockwiseOperator):
     """normalize to zero mean, unit variance with precomputed values."""
 
     mean: float | tuple[float, ...]
@@ -946,7 +949,7 @@ class FixedZeroMeanUnitVariance(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class CustomProcessing(SimpleOperator):
+class _CustomProcessingBase(_SimpleOperatorBase):
     """Execute a user-supplied custom processing callable.
 
     Two styles are supported — callable class and factory function::
@@ -965,7 +968,8 @@ class CustomProcessing(SimpleOperator):
             return run
 
     Runtime protocol: ``custom_callable = my_factory(**kwargs)`` once at construction;
-    ``result = custom_callable(tensor)`` once per sample.
+    ``result = custom_callable(tensor)`` once per block (`CustomProcessingBlockwise`)
+    or once per sample (`CustomProcessingSamplewise`).
 
     Note: The custom callable may not change the shape of the input tensor.
     """
@@ -980,6 +984,10 @@ class CustomProcessing(SimpleOperator):
     # Initialised in __post_init__
     _custom_callable: Any = field(init=False, repr=False, compare=False)
 
+    @property
+    def blockwise(self) -> bool:
+        return isinstance(self, BlockwiseOperator)
+
     def __post_init__(self) -> None:
         kwargs = dict(self.kwargs)
         object.__setattr__(self, "kwargs", MappingProxyType(kwargs))
@@ -991,10 +999,21 @@ class CustomProcessing(SimpleOperator):
         object.__setattr__(self, "_custom_callable", self.custom_factory(**kwargs))
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
+        data: Any = x.data.data
+        result: Any
+        if isinstance(data, da.Array):
+            # stay lazy: apply the custom callable per chunk (blockwise)
+            # or on a single chunk spanning the whole sample (samplewise)
+            if not self.blockwise:
+                whole: Any = -1
+                data = data.rechunk(whole)  # pyright: ignore[reportUnknownVariableType]
+
+            result = da.map_blocks(self._custom_callable, data)  # pyright: ignore[reportUnknownVariableType]
+        else:
+            result = self._custom_callable(x.to_numpy())
+
         return Tensor.from_xarray(
-            cast_and_assert(
-                xr.DataArray, x.data.copy(data=self._custom_callable(x.to_numpy()))
-            )
+            cast_and_assert(xr.DataArray, x.data.copy(data=result))
         )
 
     def get_output_shape(
@@ -1008,14 +1027,32 @@ class CustomProcessing(SimpleOperator):
         descr: v0_5.CustomProcessingDescr,
         member_id: MemberId,
     ) -> Self:
-        factory = import_callable(descr)
-
         return cls(
             input=member_id,
             output=member_id,
-            custom_factory=factory,
+            custom_factory=import_callable(descr),
             kwargs=dict(descr.kwargs),
         )
+
+
+@dataclass(frozen=True)
+class CustomProcessingBlockwise(_CustomProcessingBase, SimpleBlockwiseOperator):
+    """Custom processing that may be applied blockwise
+    (`CustomProcessingDescr.blockwise` is `True`).
+
+    See `_CustomProcessingBase` for the runtime protocol and
+    `CustomProcessingSamplewise` for custom processing that requires the whole sample.
+    """
+
+
+@dataclass(frozen=True)
+class CustomProcessingSamplewise(_CustomProcessingBase, SimpleSamplewiseOperator):
+    """Custom processing that is only applied to whole samples
+    (`CustomProcessingDescr.blockwise` is `False`),
+    i.e. postprocessing is applied after output blocks are assembled.
+
+    See `_CustomProcessingBase` for the runtime protocol.
+    """
 
 
 ProcDescr = (
@@ -1029,7 +1066,7 @@ Processing = (
     | Binarize
     | Clip
     | CellposeFlowDynamics
-    | CustomProcessing
+    | CustomProcessingBlockwise
     | EnsureDtype
     | FixedZeroMeanUnitVariance
     | ScaleLinear
@@ -1038,6 +1075,7 @@ Processing = (
     | Sigmoid
     | StardistPostprocessing2D
     | StardistPostprocessing3D
+    | CustomProcessingSamplewise
     | Softmax
     | UpdateStats
     | ZeroMeanUnitVariance
@@ -1081,7 +1119,10 @@ def get_proc(
     elif isinstance(proc_descr, (v0_4.ClipDescr, v0_5.ClipDescr)):
         return Clip.from_proc_descr(proc_descr, member_id, preceding_ops)
     elif isinstance(proc_descr, v0_5.CustomProcessingDescr):
-        return CustomProcessing.from_proc_descr(proc_descr, member_id)
+        if proc_descr.blockwise:
+            return CustomProcessingBlockwise.from_proc_descr(proc_descr, member_id)
+        else:
+            return CustomProcessingSamplewise.from_proc_descr(proc_descr, member_id)
     elif isinstance(proc_descr, v0_5.EnsureDtypeDescr):
         return EnsureDtype.from_proc_descr(proc_descr, member_id)
     elif isinstance(proc_descr, v0_5.FixedZeroMeanUnitVarianceDescr):

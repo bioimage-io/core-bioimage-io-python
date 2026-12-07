@@ -1,6 +1,11 @@
 ### 0.12.1 (not yet released)
 
 - add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
+- bump spec to 0.5.16.0
+- support `blockwise` flag of custom processing: `blockwise: false` creates a `CustomProcessingSamplewise` operator
+  that is applied to the whole sample (e.g. after output blocks are assembled).
+- rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`
+  (and add `SimpleSamplewiseOperator`)
 
 ### 0.12.0
 

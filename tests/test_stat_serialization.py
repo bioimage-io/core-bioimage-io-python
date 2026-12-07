@@ -24,7 +24,7 @@ from bioimageio.core.proc_ops import (
     AddKnownDatasetStats,
     Binarize,
     Clip,
-    CustomProcessing,
+    CustomProcessingBlockwise,
     EnsureDtype,
     FixedZeroMeanUnitVariance,
     ScaleLinear,
@@ -201,7 +201,9 @@ def test_serialized_processing_round_trips_all_supported_types():
 
 def test_custom_processing_cannot_be_serialized():
     member = MemberId("input")
-    op = CustomProcessing(member, member, custom_factory=lambda: lambda x: x, kwargs={})
+    op = CustomProcessingBlockwise(
+        member, member, custom_factory=lambda: lambda x: x, kwargs={}
+    )
     with pytest.raises(TypeError, match="cannot be serialized"):
         _ = serialize_processing(op)
     with pytest.raises(PydanticSerializationError, match="cannot be serialized"):

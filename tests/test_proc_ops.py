@@ -942,7 +942,7 @@ def test_softmax_from_spec_descr(tid: MemberId, tmp_path: Path):
 
 def test_custom_postprocessing_callable_class(tid: MemberId) -> None:
     """CustomPostprocessing loads a callable class from source bytes and applies it."""
-    from bioimageio.core.proc_ops import CustomProcessing
+    from bioimageio.core.proc_ops import CustomProcessingBlockwise
 
     class DoubleValues:
         def __init__(self, scale: float = 2.0) -> None:
@@ -960,7 +960,7 @@ def test_custom_postprocessing_callable_class(tid: MemberId) -> None:
     sample.members[out_id].set_physical_scale(scale)
     sample.members[out_id].set_physical_scale_unit(unit)
 
-    op = CustomProcessing(
+    op = CustomProcessingBlockwise(
         input=out_id,
         output=out_id,
         custom_factory=DoubleValues,
@@ -978,7 +978,7 @@ def test_custom_postprocessing_callable_class(tid: MemberId) -> None:
 
 def test_custom_postprocessing_factory_function(tid: MemberId) -> None:
     """CustomPostprocessing also works with a factory-function style callable."""
-    from bioimageio.core.proc_ops import CustomProcessing
+    from bioimageio.core.proc_ops import CustomProcessingBlockwise
 
     def threshold_op(threshold: float = 0.5):
         def run(array: NDArray[Any]) -> NDArray[Any]:
@@ -995,7 +995,7 @@ def test_custom_postprocessing_factory_function(tid: MemberId) -> None:
     sample.members[out_id].set_physical_scale(scale)
     sample.members[out_id].set_physical_scale_unit(unit)
 
-    op = CustomProcessing(
+    op = CustomProcessingBlockwise(
         input=out_id,
         output=out_id,
         custom_factory=threshold_op,
@@ -1007,3 +1007,142 @@ def test_custom_postprocessing_factory_function(tid: MemberId) -> None:
 
     expected = xr.DataArray(np.array([[0, 1], [0, 1]], dtype=np.uint8), dims=("y", "x"))
     xr.testing.assert_equal(expected, sample.members[out_id].data)
+
+
+@pytest.mark.parametrize("blockwise", [True, False])
+def test_custom_processing_blockwise_flag(
+    tmp_path: Path, tid: MemberId, blockwise: bool
+) -> None:
+    """`CustomProcessingDescr.blockwise` selects a blockwise or samplewise operator."""
+    from bioimageio.core._op_base import BlockwiseOperator, SamplewiseOperator
+    from bioimageio.core.proc_ops import (
+        CustomProcessingBlockwise,
+        CustomProcessingSamplewise,
+        get_proc,
+    )
+    from bioimageio.spec.model import v0_5
+
+    src = tmp_path / "my_custom_proc.py"
+    _ = src.write_text("""
+def add_offset(offset=1.0):
+    def run(array):
+        return array + offset
+
+    return run
+""")
+    descr = v0_5.CustomProcessingDescr(
+        id="custom",
+        blockwise=blockwise,
+        callable="add_offset",
+        source=src,
+        kwargs={"offset": 2.0},
+    )
+    op = get_proc(descr, tid)
+    if blockwise:
+        assert type(op) is CustomProcessingBlockwise
+        assert isinstance(op, BlockwiseOperator)
+        assert not isinstance(op, SamplewiseOperator)
+    else:
+        assert type(op) is CustomProcessingSamplewise
+        assert isinstance(op, SamplewiseOperator)
+        assert not isinstance(op, BlockwiseOperator)
+
+    assert op.blockwise == blockwise
+
+    data = xr.DataArray(np.zeros((2, 3), dtype=np.float32), dims=("y", "x"))
+    sample = Sample(members={tid: Tensor.from_xarray(data)}, stat={}, id=None)
+    op(sample)
+    xr.testing.assert_equal(
+        xr.full_like(data, 2.0), cast_and_assert(xr.DataArray, sample.members[tid].data)
+    )
+    assert sample.applied_ops == (op,)
+
+
+def test_samplewise_custom_postprocessing_splits_prediction_pipeline(
+    tid: MemberId,
+) -> None:
+    from unittest.mock import MagicMock
+
+    from bioimageio.core._prediction_pipeline import PredictionPipeline
+    from bioimageio.core.proc_ops import (
+        CustomProcessingBlockwise,
+        CustomProcessingSamplewise,
+        Sigmoid,
+    )
+    from bioimageio.spec.model import v0_4
+
+    def identity():
+        def run(array: NDArray[Any]) -> NDArray[Any]:
+            return array
+
+        return run
+
+    blockwise_op = CustomProcessingBlockwise(
+        tid, tid, custom_factory=identity, kwargs={}
+    )
+    samplewise_op = CustomProcessingSamplewise(
+        tid, tid, custom_factory=identity, kwargs={}
+    )
+    sigmoid = Sigmoid(tid, tid)
+
+    model_descr = MagicMock(spec=v0_4.ModelDescr)
+    model_descr.inputs = []
+    model_descr.outputs = []
+    model_descr.run_mode = None
+    pp = PredictionPipeline(
+        name="test",
+        model_description=model_descr,
+        preprocessing=[],
+        postprocessing=[blockwise_op, samplewise_op, sigmoid],
+        model_adapter=MagicMock(),
+    )
+    assert pp.has_samplewise_postprocessing
+    with pytest.raises(NotImplementedError, match="CustomProcessingSamplewise"):
+        pp.raise_for_non_blockwise_postprocessing()
+
+    data = xr.DataArray(np.zeros((2, 3), dtype=np.float32), dims=("y", "x"))
+    sample = Sample(members={tid: Tensor.from_xarray(data)}, stat={}, id=None)
+    pp.apply_blockwise_postprocessing(sample)
+    assert sample.applied_ops == (blockwise_op,)
+    pp.apply_samplewise_postprocessing(sample)
+    assert sample.applied_ops == (blockwise_op, samplewise_op, sigmoid)
+
+
+@pytest.mark.parametrize("blockwise", [True, False])
+def test_custom_processing_on_lazy_data(tid: MemberId, blockwise: bool) -> None:
+    """Custom processing stays lazy and is applied per chunk or per whole sample."""
+    import dask.array as da
+
+    from bioimageio.core.proc_ops import (
+        CustomProcessingBlockwise,
+        CustomProcessingSamplewise,
+    )
+
+    seen_shapes: list[tuple[int, ...]] = []
+
+    def threshold_op(threshold: float = 0.5):
+        def run(array: NDArray[Any]) -> NDArray[Any]:
+            if array.size > 1:  # ignore dask's dtype inference calls
+                seen_shapes.append(array.shape)
+            return (array > threshold).astype(np.uint8)
+
+        return run
+
+    np_data = np.linspace(0, 1, 24, dtype=np.float32).reshape(4, 6)
+    chunks: Any = (2, 3)
+    lazy = xr.DataArray(da.from_array(np_data, chunks=chunks), dims=("y", "x"))
+    sample = Sample(members={tid: Tensor.from_xarray(lazy)}, stat={}, id=None)
+    op_cls = CustomProcessingBlockwise if blockwise else CustomProcessingSamplewise
+    op = op_cls(tid, tid, custom_factory=threshold_op, kwargs={})
+    op(sample)
+
+    out = sample.members[tid]
+    assert isinstance(out.data.data, da.Array)
+    assert not seen_shapes, "custom processing should not be computed eagerly"
+    assert out.dtype == "uint8"
+
+    np.testing.assert_array_equal(out.to_numpy(), (np_data > 0.5).astype(np.uint8))
+    if blockwise:
+        assert seen_shapes == [(2, 3)] * 4
+    else:
+        assert seen_shapes == [(4, 6)]
