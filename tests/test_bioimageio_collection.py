@@ -11,17 +11,45 @@ from bioimageio.spec.common import Sha256
 from tests.utils import ParameterSet, expensive_test
 
 TEST_RDF_SOURCES: Mapping[str, tuple[HttpUrl, Sha256]] = {
-    # "affable-shark": (  # TODO: enable when updated with fixed torchscript and onnx weights
-    #     HttpUrl(
-    #         "https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml?version=v0"
-    #     ),
-    #     Sha256("b74944b4949591d3eaf231cf9ab259f91dec679863020178e6c3ddadd52a019c"),
-    # ),
+    "affable-shark": (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml?version=v0"
+        ),
+        Sha256("d918f2015f272d3a146ac7dfc4c25486377f6d6703bc1b3421f531c7b3a2ba15"),
+    ),
     "ambitious-sloth": (
         HttpUrl(
             "https://hypha.aicell.io/bioimage-io/artifacts/ambitious-sloth/files/rdf.yaml?version=v0"
         ),
         Sha256("caf162e847a0812fb7704e7848b1ee68f46383278d8b74493553fe96750d1e39"),
+    ),
+    # Legacy StarDist model with an ImageJ postprocessing macro.
+    "chatty-frog": (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/chatty-frog/files/rdf.yaml?version=v0"
+        ),
+        Sha256("10fdcca4a8394d50787c4747da9a035d8367e8e72196b68415b27060be699feb"),
+    ),
+    # Multiple outputs, an optional input, and data-dependent output axes.
+    "diplomatic-bug": (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/diplomatic-bug/files/rdf.yaml?version=v3"
+        ),
+        Sha256("4501e9b7931a69fe734f21fb9bd5f8b92b60b495e61a83d78b960414bcd4bb58"),
+    ),
+    # Multiple required inputs and 3D output.
+    "gorgeous-eagle": (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/gorgeous-eagle/files/rdf.yaml?version=v0"
+        ),
+        Sha256("6cc575decf70011acfcec71fafc63e70fc4b72d86f72350a020e22ff8cb41f2c"),
+    ),
+    # Cellpose flow dynamics postprocessing.
+    "sneaky-panda": (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/sneaky-panda/files/rdf.yaml?version=v0"
+        ),
+        Sha256("a425aa3f1229363a008260c4bb5149608b597e0f1b90daa5278e0a8583f6a390"),
     ),
 }
 
@@ -94,9 +122,16 @@ def test_rdf(
             return any(
                 chain(
                     (d.startswith(dep) for d in conda_env.get_pip_deps()),
-                    (cd for cd in conda_env.dependencies if isinstance(cd, str)),
+                    (
+                        cd.startswith(dep)
+                        for cd in conda_env.dependencies
+                        if isinstance(cd, str)
+                    ),
                 )
             )
+
+        if depends_on("micro_sam"):
+            pytest.importorskip("micro_sam")
 
         for skip_if_depends_on in (
             "biapy",
