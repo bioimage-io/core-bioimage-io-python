@@ -10,6 +10,7 @@ from pytest import FixtureRequest, fixture
 
 from bioimageio.core import enable_determinism
 from bioimageio.spec import __version__ as bioimageio_spec_version
+from tests.utils import EXAMPLE_DESCRIPTIONS_URL
 
 logger.enable("bioimageio")
 
@@ -56,7 +57,7 @@ EXAMPLE_DESCRIPTIONS = (
         LOCAL_EXAMPLE_DESCRIPTIONS := Path(__file__).parent
         / "../../spec-bioimage-io/example_descriptions/"
     ).exists()
-    else "https://raw.githubusercontent.com/bioimage-io/spec-bioimage-io/main/example_descriptions/"
+    else EXAMPLE_DESCRIPTIONS_URL
 )
 
 # TODO: use models from new collection on S3
@@ -69,7 +70,7 @@ MODEL_SOURCES: dict[str, str] = {
         EXAMPLE_DESCRIPTIONS + "models/upsample_test_model/v0_4.bioimageio.yaml"
     ),
     "stardist_wrong_shape": (
-        EXAMPLE_DESCRIPTIONS + "models/stardist_example_model/rdf_wrong_shape.yaml"
+        EXAMPLE_DESCRIPTIONS + "models/stardist_example_model/rdf_wrong_shape_v0_4.yaml"
     ),
     "stardist_wrong_shape2": (
         EXAMPLE_DESCRIPTIONS

@@ -6,6 +6,8 @@ from zipfile import ZipFile
 
 import pytest
 
+from tests.utils import model_sha256
+
 
 def test_description_serializer_roundtrip(unet2d_nuclei_broad_model: str):
     from bioimageio.core._description_serializer import DescriptionSerializer
@@ -14,7 +16,11 @@ def test_description_serializer_roundtrip(unet2d_nuclei_broad_model: str):
     from bioimageio.spec._internal.node import Node
     from bioimageio.spec.common import FileDescr, RelativeFilePath
 
-    rd1 = load_model_description(unet2d_nuclei_broad_model, perform_io_checks=False)
+    rd1 = load_model_description(
+        unet2d_nuclei_broad_model,
+        perform_io_checks=False,
+        sha256=model_sha256(unet2d_nuclei_broad_model),
+    )
 
     serialized = DescriptionSerializer.serialize_to_string(rd1)
     assert len(serialized) > 2083
@@ -57,7 +63,9 @@ def test_description_serializer_includes_v0_4_relative_architecture(
     from bioimageio.spec.model import v0_4
 
     model = load_model_description(
-        unet2d_nuclei_broad_model_old, perform_io_checks=False
+        unet2d_nuclei_broad_model_old,
+        perform_io_checks=False,
+        sha256=model_sha256(unet2d_nuclei_broad_model_old),
     )
     assert isinstance(model, v0_4.ModelDescr)
     weights = model.weights.pytorch_state_dict
@@ -84,7 +92,9 @@ def test_description_serializer_roundtrip_local_v0_4_architecture(
     from bioimageio.spec.model import v0_4
 
     model = load_model_description(
-        unet2d_nuclei_broad_model_old, perform_io_checks=False
+        unet2d_nuclei_broad_model_old,
+        perform_io_checks=False,
+        sha256=model_sha256(unet2d_nuclei_broad_model_old),
     )
     assert isinstance(model, v0_4.ModelDescr)
     weights = model.weights.pytorch_state_dict

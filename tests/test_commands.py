@@ -9,11 +9,16 @@ from bioimageio.core import load_model
 from bioimageio.core.commands import package, validate_format
 from bioimageio.core.commands import test as command_tst
 from bioimageio.spec import AnyModelDescr
+from tests.utils import model_sha256
 
 
 @pytest.fixture(scope="module")
 def model(unet2d_nuclei_broad_model: str):
-    return load_model(unet2d_nuclei_broad_model, perform_io_checks=False)
+    return load_model(
+        unet2d_nuclei_broad_model,
+        perform_io_checks=False,
+        sha256=model_sha256(unet2d_nuclei_broad_model),
+    )
 
 
 @pytest.mark.parametrize(

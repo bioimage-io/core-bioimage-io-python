@@ -236,8 +236,11 @@ def _test_cli_predict_single(
     model_source: str, tmp_path: Path, extra_cmd_args: Sequence[str] = ()
 ):
     from bioimageio.spec import load_model_description
+    from tests.utils import model_sha256
 
-    model = load_model_description(model_source, format_version="latest")
+    model = load_model_description(
+        model_source, format_version="latest", sha256=model_sha256(model_source)
+    )
     assert model.inputs[0].test_tensor is not None
     in_path = tmp_path / "in.npy"
     _ = in_path.write_bytes(model.inputs[0].test_tensor.get_reader().read())

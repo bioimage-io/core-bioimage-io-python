@@ -6,6 +6,7 @@ from xarray.testing import assert_allclose  # pyright: ignore[reportUnknownVaria
 from bioimageio.core.common import SupportedWeightsFormat
 from bioimageio.spec.model.v0_4 import ModelDescr as ModelDescr04
 from bioimageio.spec.model.v0_5 import ModelDescr
+from tests.utils import model_sha256
 
 
 def _test_device_management(
@@ -28,7 +29,7 @@ def _test_device_management(
     if device == "mps" and (not hasattr(torch, "mps") or torch.mps.device_count() == 0):
         pytest.skip("Need at least one mps device for this test")
 
-    bio_model = load_description(model_package)
+    bio_model = load_description(model_package, sha256=model_sha256(model_package))
     assert isinstance(bio_model, (ModelDescr, ModelDescr04))
     inputs = get_test_input_sample(bio_model)
     pred_pipe = create_prediction_pipeline(

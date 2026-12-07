@@ -12,12 +12,15 @@ from numpy.typing import NDArray
 from bioimageio.core import Tensor, __version__
 from bioimageio.core._resource_tests import evaluate_mismatched_elements
 from bioimageio.spec import InvalidDescr, ValidationContext
+from tests.utils import model_sha256
 
 
 def test_error_for_wrong_shape(stardist_wrong_shape: str):
     from bioimageio.core._resource_tests import test_model
 
-    summary = test_model(stardist_wrong_shape)
+    summary = test_model(
+        stardist_wrong_shape, sha256=model_sha256(stardist_wrong_shape)
+    )
     expected_error_message = (
         "Shape (1, 512, 512, 33) of test output 0 'output' does not match output shape description: "
         "ImplicitOutputShape(reference_tensor='input', "
@@ -29,7 +32,9 @@ def test_error_for_wrong_shape(stardist_wrong_shape: str):
 def test_error_for_wrong_shape2(stardist_wrong_shape2: str):
     from bioimageio.core._resource_tests import test_model
 
-    summary = test_model(stardist_wrong_shape2)
+    summary = test_model(
+        stardist_wrong_shape2, sha256=model_sha256(stardist_wrong_shape2)
+    )
     expected_error_message = (
         "Shape (1, 512, 512, 1) of test input 0 'input' does not match input shape description: "
         "ParameterizedInputShape(min=[1, 80, 80, 1], step=[0, 17, 17, 0])."
@@ -41,7 +46,7 @@ def test_test_model(any_model: str):
     from bioimageio.core._resource_tests import test_model
 
     with ValidationContext(raise_errors=True):
-        summary = test_model(any_model)
+        summary = test_model(any_model, sha256=model_sha256(any_model))
 
     assert summary.status == "passed", summary.display()
 
@@ -144,7 +149,9 @@ def test_data_dependent_output(tmp_path: Path, halo: int, max_objects: int):
 def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
     from bioimageio.core import load_description
 
-    model_descr = load_description(unet2d_nuclei_broad_model)
+    model_descr = load_description(
+        unet2d_nuclei_broad_model, sha256=model_sha256(unet2d_nuclei_broad_model)
+    )
     assert not isinstance(model_descr, InvalidDescr)
 
     # load again, which some users might end up doing
@@ -155,7 +162,11 @@ def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
 def test_test_description_runtime_env(unet2d_nuclei_broad_model: str):
     from bioimageio.core._resource_tests import test_description
 
-    summary = test_description(unet2d_nuclei_broad_model, runtime_env="as-described")
+    summary = test_description(
+        unet2d_nuclei_broad_model,
+        runtime_env="as-described",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
+    )
 
     if summary.status != "passed":
         summary.display()
@@ -174,7 +185,11 @@ def test_failed_reproducibility(unet2d_nuclei_broad_model: str, tmp_path: str):
     from bioimageio.spec.common import FileDescr
     from bioimageio.spec.utils import load_array, save_array
 
-    model = load_model(unet2d_nuclei_broad_model, format_version="latest")
+    model = load_model(
+        unet2d_nuclei_broad_model,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
+    )
 
     # use corrupted test input to fail the reproducibility test
     test_array_path = Path(tmp_path) / "input.npy"

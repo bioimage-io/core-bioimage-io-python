@@ -10,6 +10,7 @@ from bioimageio.core.digest_spec import (
 from bioimageio.core.stat_measures import SampleMean, Stat
 from bioimageio.spec import load_model_description
 from bioimageio.spec.model import v0_5
+from tests.utils import model_sha256
 
 
 def test_get_block_transform(unet2d_nuclei_broad_model: str):
@@ -19,7 +20,10 @@ def test_get_block_transform(unet2d_nuclei_broad_model: str):
     from bioimageio.core.digest_spec import get_block_transform
 
     model = load_model_description(
-        unet2d_nuclei_broad_model, perform_io_checks=False, format_version="latest"
+        unet2d_nuclei_broad_model,
+        perform_io_checks=False,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
     )
     block_transform = get_block_transform(model)
 

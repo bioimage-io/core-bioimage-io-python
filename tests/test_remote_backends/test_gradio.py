@@ -15,6 +15,7 @@ from bioimageio.core.axis import AxisId, AxisInfo, AxisSize, PerAxis
 from bioimageio.core.common import PerMember
 from bioimageio.core.digest_spec import get_test_input_sample, get_test_output_sample
 from bioimageio.spec import AnyModelDescr
+from tests.utils import model_sha256
 
 
 def test_gradio_sample_serializer(unet2d_diff_output_shape: str):
@@ -23,7 +24,10 @@ def test_gradio_sample_serializer(unet2d_diff_output_shape: str):
     )
 
     model = load_model(
-        unet2d_diff_output_shape, format_version="latest", perform_io_checks=False
+        unet2d_diff_output_shape,
+        format_version="latest",
+        perform_io_checks=False,
+        sha256=model_sha256(unet2d_diff_output_shape),
     )
     sample = get_test_input_sample(model)
     serialized = GradioSampleSerializer.serialize_sample(sample)
@@ -309,7 +313,10 @@ def test_gradio_pipeline(
             unet2d_multi_tensor,
         ):
             model = load_model(
-                model_source, format_version="latest", perform_io_checks=False
+                model_source,
+                format_version="latest",
+                perform_io_checks=False,
+                sha256=model_sha256(model_source),
             )
             statistics_sample = get_test_input_sample(model)
             input_sample = get_test_input_sample(

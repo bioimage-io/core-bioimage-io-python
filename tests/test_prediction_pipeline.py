@@ -9,6 +9,7 @@ from bioimageio.core.common import SupportedWeightsFormat
 from bioimageio.spec import load_description
 from bioimageio.spec.model.v0_4 import ModelDescr as ModelDescr04
 from bioimageio.spec.model.v0_5 import ModelDescr
+from tests.utils import model_sha256
 
 
 def _alter_sample(sample: Sample, offset: float) -> Sample:
@@ -29,7 +30,7 @@ def _test_prediction_pipeline(
         get_test_output_sample,
     )
 
-    bio_model = load_description(model_package)
+    bio_model = load_description(model_package, sha256=model_sha256(model_package))
     assert isinstance(bio_model, (ModelDescr, ModelDescr04)), (
         bio_model.validation_summary.format()
     )
@@ -112,7 +113,9 @@ def test_blockwise_prediction_with_stacked_dims(unet2d_nuclei_broad_model: Path)
     )
 
     bio_model = load_model_description(
-        unet2d_nuclei_broad_model, format_version="latest"
+        unet2d_nuclei_broad_model,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
     )
     initial_statistics_sample = get_test_input_sample(bio_model)
     with create_prediction_pipeline(
