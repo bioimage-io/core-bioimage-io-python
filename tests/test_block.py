@@ -7,7 +7,12 @@ import numpy as np
 import pytest
 
 from bioimageio.core.axis import AxisId, AxisSize
-from bioimageio.core.block import Block, apply_blockwise, split_tensor_into_blocks
+from bioimageio.core.block import (
+    Block,
+    apply_blockwise,
+    get_chunk_shape,
+    split_tensor_into_blocks,
+)
 from bioimageio.core.common import Halo, MemberId, PerMember
 from bioimageio.core.tensor import Tensor
 
@@ -172,3 +177,17 @@ def test_unknown_axis_uses_single_input_block(
     )
     np.testing.assert_array_equal(result[member].to_numpy(), data)
     assert calls == [length]
+
+
+def test_chunk_shape_allows_different_fixed_axis_sizes():
+    c, x = AxisId("c"), AxisId("x")
+    inputs = {
+        MemberId("image"): Tensor(np.empty((1, 8)), dims=[c, x]),
+        MemberId("mask"): Tensor(np.empty((3, 8)), dims=[c, x]),
+    }
+    block_shape = {
+        MemberId("image"): {c: 1, x: 4},
+        MemberId("mask"): {c: 3, x: 4},
+    }
+
+    assert get_chunk_shape(inputs, block_shape, chunk_min_bytes=1) == block_shape

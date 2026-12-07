@@ -1026,11 +1026,17 @@ def get_chunk_shape(
             f"Block shape {block_shape} has dimensions not present in sample shape { {m: tensors[m].tagged_shape for m in tensors} }"
         )
 
+    tiled_dims = {
+        d
+        for m, bs in block_shape.items()
+        for d, size in bs.items()
+        if size < tensors[m].tagged_shape[d]
+    }
     if inconsistent := {
         d: f"{s} != {bs[d]} (from {m})"
         for m, bs in block_shape.items()
         for d, s in dim_sizes.items()
-        if d in bs and bs[d] != s
+        if d in tiled_dims and d in bs and bs[d] != s
     }:
         raise ValueError(
             f"Block shape has inconsistent sizes across members: {inconsistent}"
