@@ -461,7 +461,7 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
 
     @property
     def sizes(self):
-        """Ordered, immutable mapping from axis ids to axis lengths."""
+        """Ordered, immutable mapping from axis ids to axis lengths (`nan` if unknown)."""
         return cast(Mapping[AxisId, int], self.data.sizes)
 
     @property
@@ -612,6 +612,19 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
         """Return tensor cast to `dtype`
 
         note: if dtype is already satisfied copy if `copy`"""
+        data = self._data.data
+        if isinstance(data, da.Array) and any(np.isnan(s) for s in data.shape):
+            # xarray's astype compares dimension lengths, which fails for NaN.
+            return self.__class__.from_xarray(
+                xr.DataArray(
+                    data.astype(dtype, copy=copy),
+                    dims=self.dims,
+                    coords=self._data.coords,
+                    attrs=self._data.attrs,
+                    name=self._data.name,
+                )
+            )
+
         return self.__class__.from_xarray(
             cast_and_assert(
                 xr.DataArray, self._data.astype(dtype, copy=copy, keep_attrs=True)

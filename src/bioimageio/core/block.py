@@ -845,7 +845,10 @@ def apply_to_block_array(
         first_block = first_block[0]
 
     if processing_mode == "parallel":
-        concatenate = cast(Callable[[Sequence[Array], int], Array], da.concatenate)
+        concatenate = cast(
+            Callable[[Sequence[Array], int], Array],
+            partial(da.concatenate, allow_unknown_chunksizes=True),
+        )
     elif processing_mode == "sequential":
         concatenate = cast(Callable[[Sequence[Array], int], Array], np.concatenate)
     else:
@@ -970,7 +973,8 @@ def apply_to_blocks(
             overlap_halo = {
                 a: Halo(0, overlap) if a in right_input_overlap else Halo(overlap, 0)
                 for a, vs in valid_output_shape[m].items()
-                if (
+                if vs >= 0
+                and (
                     overlap := t.tagged_shape[a]
                     - sum(
                         keep_halo_here.get(a, Halo(0, 0))

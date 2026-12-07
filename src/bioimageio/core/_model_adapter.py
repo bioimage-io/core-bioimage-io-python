@@ -6,6 +6,7 @@ import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from math import nan
 from queue import LifoQueue
 from typing import (
     Any,
@@ -348,7 +349,12 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
             outputs = {
                 m: Tensor(
                     da.from_delayed(
-                        a, shape=[out_shape[m][d] for d in dims], dtype=dtype
+                        a,
+                        shape=[
+                            nan if (size := out_shape[m][d]) == -1 else size
+                            for d in dims
+                        ],
+                        dtype=dtype,
                     ),
                     dims=dims,
                 )

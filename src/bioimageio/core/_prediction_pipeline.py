@@ -36,7 +36,11 @@ from .digest_spec import (
     transpose_sample_for_model,
 )
 from .proc_ops import Processing
-from .proc_setup import setup_pre_and_postprocessing
+from .proc_setup import (
+    apply_processing_ops,
+    get_optional_input_ids,
+    setup_pre_and_postprocessing,
+)
 from .sample import Sample
 from .stat_measures import Measure, MeasureValue, Stat
 from .tensor import Tensor
@@ -390,6 +394,7 @@ class PredictionPipeline(_PredictionPipelineBase):
             )
 
         self.name = name
+        self._optional_input_ids = get_optional_input_ids(model_description)
         # split preprocessing into samplewise and blockwise. samplewise preprocessing is all preprocessing up to including the last samplewise operator, blockwise preprocessing are the remaining blockwise operators.
         # I.e. some samplewise preprocessing may be a blockwise op (at some point followed by a samplewise op).
         self._samplewise_preprocessing: list[
@@ -444,16 +449,18 @@ class PredictionPipeline(_PredictionPipelineBase):
 
         Note: This skips all blockwise preprocessing steps after the last samplewise operator.
         """
-        for op in self._samplewise_preprocessing:
-            op(sample)
+        apply_processing_ops(
+            self._samplewise_preprocessing, sample, self._optional_input_ids
+        )
 
     def apply_blockwise_preprocessing(self, sample: Sample, /) -> None:
         """Apply blockwise preprocessing operators that follow the last samplewise preprocessing operator in-place.
 
         Note: This skips all preprocessing operators up to and including the last samplewise one.
         """
-        for op in self._blockwise_preprocessing:
-            op(sample)
+        apply_processing_ops(
+            self._blockwise_preprocessing, sample, self._optional_input_ids
+        )
 
     def apply_postprocessing(self, sample: Sample) -> None:
         """Apply all postprocessing in-place, also may updates samples stats"""
@@ -478,14 +485,7 @@ class PredictionPipeline(_PredictionPipelineBase):
 
     def apply_output_cropping(self, sample: Sample) -> None:
         sample.members = {
-            m: t
-            if m not in self._default_output_halo
-            else t[
-                {
-                    a: slice(h.left, t.tagged_shape[a] + -h.right)
-                    for a, h in self._default_output_halo[m].items()
-                }
-            ]
+            m: t.crop_halo(self._default_output_halo.get(m))
             for m, t in sample.members.items()
         }
 

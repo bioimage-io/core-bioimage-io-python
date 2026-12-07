@@ -16,12 +16,14 @@ from tempfile import TemporaryDirectory
 from typing import (
     Any,
     Literal,
+    cast,
     get_args,
     overload,
 )
 
 import numpy as np
 import xarray as xr
+from dask.base import compute  # pyright: ignore[reportUnknownVariableType]
 from loguru import logger
 from numpy.typing import NDArray
 from typing_extensions import NotRequired, TypedDict, Unpack, assert_never
@@ -1429,30 +1431,45 @@ def _test_parametrized_inference(
             weight_format=weight_format,
             dataset_for_initial_statistics=[test_input],
         ) as prediction_pipeline:
-            for n, batch_size, inputs, exptected_output_shape in generate_test_cases():
+            for n, batch_size, inputs, expected_shapes in generate_test_cases():
                 error: str | None = None
                 try:
                     result = prediction_pipeline.predict_without_blocking(
                         inputs, skip_input_padding=True, skip_output_cropping=True
                     )
+                    output_shapes = dict(result.shape)
+                    unknown_outputs = {
+                        m: result.members[m].data.data
+                        for m, shape in output_shapes.items()
+                        if any(np.isnan(s) for s in shape.values())
+                    }
+                    if unknown_outputs:
+                        (arrays,) = cast(
+                            tuple[dict[MemberId, NDArray[Any]]],
+                            compute(unknown_outputs),
+                        )
+                        for m, array in arrays.items():
+                            output_shapes[m] = dict(
+                                zip(result.members[m].dims, array.shape)
+                            )
                 except Exception as e:
                     error = str(e)
                 else:
-                    if len(result.members) != len(exptected_output_shape):
+                    if len(output_shapes) != len(expected_shapes):
                         error = (
-                            f"Expected {len(exptected_output_shape)} outputs,"
-                            + f" but got {len(result.members)}"
+                            f"Expected {len(expected_shapes)} outputs,"
+                            + f" but got {len(output_shapes)}"
                         )
 
                     else:
-                        for m, exp in exptected_output_shape.items():
-                            res = result.members.get(m)
+                        for m, exp in expected_shapes.items():
+                            res = output_shapes.get(m)
                             if res is None:
                                 error = "Output tensors may not be None for test case"
                                 break
 
                             diff: dict[AxisId, int] = {}
-                            for a, s in res.sizes.items():
+                            for a, s in res.items():
                                 if isinstance((e_aid := exp[AxisId(a)]), int):
                                     if s != e_aid:
                                         diff[AxisId(a)] = s
@@ -1465,7 +1482,7 @@ def _test_parametrized_inference(
                             if diff:
                                 error = (
                                     f"(n={n}) Expected output shape {exp},"
-                                    + f" but got {res.sizes} (diff: {diff})"
+                                    + f" but got {res} (diff: {diff})"
                                 )
                                 break
 

@@ -1,8 +1,11 @@
 from pathlib import Path
 from typing import Literal
+from unittest.mock import Mock
 
+import dask.array as da
 import numpy as np
 import pytest
+from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
 from loguru import logger
 from numpy.typing import NDArray
 
@@ -41,6 +44,101 @@ def test_test_model(any_model: str):
         summary = test_model(any_model)
 
     assert summary.status == "passed", summary.display()
+
+
+@pytest.mark.parametrize(("halo", "max_objects"), [(0, 3), (1, 3), (0, 2)])
+def test_data_dependent_output(tmp_path: Path, halo: int, max_objects: int):
+    from bioimageio.core import AxisId, Sample, create_prediction_pipeline
+    from bioimageio.core._resource_tests import test_model
+    from bioimageio.spec.common import FileDescr
+    from bioimageio.spec.model import v0_5
+
+    _ = pytest.importorskip("torch")
+    import torch
+
+    def select_positive_rows(image: torch.Tensor) -> torch.Tensor:
+        return image[image[:, 0] > 0]
+
+    data = np.arange(1, 33, dtype=np.float32).reshape(4, 8)
+    data[::2] *= -1
+    # The smallest parameterized test crop starts here, so it selects an extra row.
+    data[0, 2] *= -1
+    expected = data[1::2]
+    weights = tmp_path / "model.pt"
+    torch.jit.script(select_positive_rows).save(str(weights), {})
+    np.save(tmp_path / "input.npy", data)
+    np.save(tmp_path / "output.npy", expected)
+
+    input_id, output_id = v0_5.TensorId("input"), v0_5.TensorId("output")
+    x, y, objects = AxisId("x"), AxisId("y"), AxisId("objects")
+    x_size = v0_5.SizeReference(tensor_id=input_id, axis_id=x)
+    model = v0_5.ModelDescr(
+        type="model",
+        format_version=v0_5.ModelDescr.implemented_format_version,
+        name="Select positive rows",
+        inputs=[
+            v0_5.InputTensorDescr(
+                id=input_id,
+                axes=[
+                    v0_5.SpaceInputAxis(id=y, size=4, concatenable=False),
+                    v0_5.SpaceInputAxis(
+                        id=x,
+                        size=v0_5.ParameterizedSize(min=4, step=2),
+                        concatenable="applicable",
+                    ),
+                ],
+                test_tensor=FileDescr(source=tmp_path / "input.npy"),
+            )
+        ],
+        outputs=[
+            v0_5.OutputTensorDescr(
+                id=output_id,
+                axes=[
+                    v0_5.IndexOutputAxis(
+                        id=objects, size=v0_5.DataDependentSize(min=1, max=max_objects)
+                    ),
+                    v0_5.SpaceOutputAxisWithHalo(id=x, size=x_size, halo=halo)
+                    if halo
+                    else v0_5.SpaceOutputAxis(id=x, size=x_size),
+                ],
+                test_tensor=FileDescr(source=tmp_path / "output.npy"),
+            )
+        ],
+        weights=v0_5.WeightsDescr(
+            torchscript=v0_5.TorchscriptWeightsDescr(
+                source=weights,
+                pytorch_version=v0_5.Version(torch.__version__.split("+")[0]),
+            )
+        ),
+    )
+
+    load = Mock(return_value=data)
+    lazy_data = da.from_delayed(delayed(load)(), shape=data.shape, dtype=data.dtype)
+    sample = Sample(
+        id="test", members={input_id: Tensor(lazy_data, dims=[y, x])}, stat={}
+    )
+    with create_prediction_pipeline(model, devices=["cpu"]) as pipeline:
+        output = pipeline.predict_without_blocking(sample).members[output_id]
+        load.assert_not_called()
+        assert np.isnan(output.sizes[objects])
+        assert output.sizes[x] == data.shape[1]
+        np.testing.assert_array_equal(output.as_numpy().to_numpy(), expected)
+        load.assert_called_once()
+
+        load.reset_mock()
+        blocked = pipeline.predict_with_fixed_blocking(
+            sample, input_block_shape={input_id: {x: 4}}
+        ).members[output_id]
+        load.assert_not_called()
+        np.testing.assert_array_equal(blocked.to_numpy(), expected)
+
+    summary = test_model(model, devices=["cpu"])
+    if max_objects == 2:
+        assert summary.status == "valid-format"
+        (error,) = [error for detail in summary.details for error in detail.errors]
+        assert "(diff: {'objects': 3})" in error.msg
+    else:
+        assert summary.status == "passed", summary.display()
 
 
 def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
