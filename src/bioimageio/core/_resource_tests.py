@@ -1398,7 +1398,7 @@ def _test_parametrized_inference(
             resized_test_inputs = Sample(
                 members={
                     t.id: (
-                        test_input.members[t.id].resize_to(
+                        test_input.members[t.id].crop_or_pad_to(
                             {
                                 aid: s
                                 for (tid, aid), s in input_target_sizes.items()

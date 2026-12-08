@@ -97,7 +97,12 @@ class MeanCalculator:
         }
 
     def _compute_impl(self, sample: Sample) -> Tensor:
-        tensor = sample.members[self._member_id].as_dask().astype("float64", copy=False)
+        tensor = (
+            sample.members[self._member_id]
+            .crop_padding(self._axes)
+            .as_dask()
+            .astype("float64", copy=False)
+        )
         return tensor.mean(dim=self._axes)
 
     def update(self, sample: Sample) -> None:
@@ -119,7 +124,9 @@ class MeanCalculator:
             self._member_id, sample, self._preceding_ops
         )
         mean = self._compute_impl(sample)
-        self._update_impl(sample.members[self._member_id], mean)
+        self._update_impl(
+            sample.members[self._member_id].crop_padding(self._axes), mean
+        )
         self._preceding_ops = preceding_ops
         return mean
 
@@ -169,7 +176,7 @@ class MeanVarStdCalculator:
     def compute(
         self, sample: Sample
     ) -> dict[SampleMean | SampleVar | SampleStd, MeasureValue]:
-        tensor = sample.members[self._member_id].as_dask()
+        tensor = sample.members[self._member_id].crop_padding(self._axes).as_dask()
         mean = tensor.mean(dim=self._axes)
         c = (tensor - mean).data
         if self._axes is None:
@@ -211,7 +218,12 @@ class MeanVarStdCalculator:
         preceding_ops = _dataset_preceding_ops(
             self._member_id, sample, self._preceding_ops
         )
-        tensor = sample.members[self._member_id].as_dask().astype("float64", copy=False)
+        tensor = (
+            sample.members[self._member_id]
+            .crop_padding(self._axes)
+            .as_dask()
+            .astype("float64", copy=False)
+        )
         mean_b = tensor.mean(dim=self._axes)
         assert mean_b.dtype == "float64"
         # reduced voxel count
@@ -294,7 +306,10 @@ class SampleQuantilesCalculator:
 
     def compute(self, sample: Sample) -> dict[SampleQuantile, MeasureValue]:
         ps = compute_quantiles(
-            sample.members[self._member_id], self._qs, self._axes, self._method
+            sample.members[self._member_id].crop_padding(self._axes),
+            self._qs,
+            self._axes,
+            self._method,
         )
         return {
             SampleQuantile(
@@ -331,7 +346,11 @@ class InMemoryDatasetQuantilesCalculator:
         preceding_ops = _dataset_preceding_ops(
             self._member_id, sample, self._preceding_ops
         )
-        self._samples.append(sample.members[self._member_id].as_dask())
+        # samples are concatenated along the batch axis, which is always reduced
+        axes = None if self._axes is None else {BATCH_AXIS_ID, *self._axes}
+        self._samples.append(
+            sample.members[self._member_id].crop_padding(axes).as_dask()
+        )
         self._preceding_ops = preceding_ops
 
     def finalize(self) -> dict[DatasetQuantile, MeasureValue]:
@@ -394,7 +413,7 @@ class MeanQuantilesCalculator:
         preceding_ops = _dataset_preceding_ops(
             self._member_id, sample, self._preceding_ops
         )
-        tensor = sample.members[self._member_id]
+        tensor = sample.members[self._member_id].crop_padding(self._axes)
         sample_estimates = compute_quantiles(
             tensor, self._qs, self._axes, "linear"
         ).astype("float64", copy=False)
@@ -483,7 +502,7 @@ class CrickQuantilesCalculator:
         preceding_ops = _dataset_preceding_ops(
             self._member_id, part, self._preceding_ops
         )
-        tensor = part.members[self._member_id].as_dask()
+        tensor = part.members[self._member_id].crop_padding(self._axes).as_dask()
         assert "_quantiles" not in tensor.dims
         dims = tuple(
             d for d in tensor.dims if self._axes is not None and d not in self._axes

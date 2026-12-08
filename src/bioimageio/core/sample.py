@@ -18,6 +18,7 @@ from .axis import AxisId, PerAxis
 from .common import (
     MemberId,
     PadMode,
+    PadWidth,
     PadWidthLike,
     PerMember,
     SampleId,
@@ -99,6 +100,11 @@ class Sample:
     def shape(self) -> PerMember[PerAxis[int]]:
         return {tid: t.sizes for tid, t in self.members.items()}
 
+    @property
+    def padding(self) -> PerMember[PerAxis[PadWidth]]:
+        """`Tensor.padding` of each member (members without padding are omitted)."""
+        return {m: p for m, t in self.members.items() if (p := t.padding)}
+
     def as_numpy(self) -> Self:
         """Return sample as a new sample with all members converted to numpy arrays."""
         return self.__class__(
@@ -128,7 +134,7 @@ class Sample:
         pad_width: PerMember[PerAxis[int | PadWidthLike]],
         mode: PerMember[PadMode] | PadMode,
     ) -> Self:
-        """Convenience method to pad sample members."""
+        """Convenience method to pad sample members (see `Tensor.pad`)."""
         default_mode = "symmetric"
         if isinstance(mode, collections.abc.Mapping):
             mode_per_member = mode
@@ -144,6 +150,18 @@ class Sample:
                 )
                 for m, t in self.members.items()
             },
+            stat=self.stat,
+            id=self.id,
+            applied_ops=self.applied_ops,
+        )
+
+    def crop_padding(self) -> Self:
+        """Convenience method to crop the padding of all sample members (see `Tensor.crop_padding`).
+
+        The returned sample shares `stat` with this sample.
+        """
+        return self.__class__(
+            members={m: t.crop_padding() for m, t in self.members.items()},
             stat=self.stat,
             id=self.id,
             applied_ops=self.applied_ops,

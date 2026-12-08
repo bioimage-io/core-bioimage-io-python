@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import collections.abc
+import warnings
 from collections.abc import Callable, Collection, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import permutations
@@ -131,8 +132,11 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
         elif isinstance(key, Tensor):
             key = key._data
 
+        padding = _get_padding_after_indexing(self.padding, key, self.sizes, self.dims)
         selected = cast_and_assert(xr.DataArray, self._data[key])
-        return self.__class__.from_xarray(selected)
+        ret = self.__class__.from_xarray(selected)
+        ret.padding = padding
+        return ret
 
     def __setitem__(
         self,
@@ -331,6 +335,76 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
     def name(self, name: str | None) -> None:
         """Set the name of the tensor."""
         self._data.attrs["name"] = name
+
+    @property
+    def padding(self) -> PerAxis[PadWidth]:
+        """Padding of each axis that is not part of the tensor's data,
+        e.g. added by `pad` to compensate for a model's halo.
+
+        `pad` adds to it, indexing (and thereby e.g. `crop_halo`) reduces it.
+        Sample and dataset statistics are computed without it (see `crop_padding`).
+        Axes without padding are omitted.
+        """
+        _padding = self._data.attrs.get("padding")
+        if _padding is None or not is_mapping(_padding):
+            return {}
+
+        return {
+            AxisId(str(a)): PadWidth(*p)
+            for a, p in _padding.items()
+            if a in self.dims  # e.g. a padded axis may be stacked into the batch axis
+        }
+
+    @padding.setter
+    def padding(self, padding: PerAxis[PadWidth]) -> None:
+        """Set the padding of each axis (see `padding`)."""
+        if not padding:
+            self._data.attrs.pop("padding", None)
+            return
+
+        new: dict[AxisId, PadWidth] = {}
+        for a, p in padding.items():
+            p = PadWidth.create(p)
+            if p == PadWidth(0, 0):
+                continue
+
+            if a not in self.dims:
+                raise ValueError(
+                    f"Cannot set padding for axis '{a}' not in tensor axes {self.dims}"
+                )
+
+            size = self.sizes[a]
+            if (
+                p.left < 0
+                or p.right < 0
+                or (not np.isnan(size) and p.left + p.right > size)
+            ):
+                raise ValueError(f"Invalid padding {p} for axis '{a}' of size {size}")
+
+            new[a] = p
+
+        if new:
+            self._data.attrs["padding"] = new
+        else:
+            self._data.attrs.pop("padding", None)
+
+    def crop_padding(self, axes: Collection[AxisId] | None = None) -> Self:
+        """Return a view of the tensor without its `padding`.
+
+        Args:
+            axes: Only crop the padding of these axes (default: all axes).
+                E.g. to compute a statistic reduced over `axes` without the padding,
+                while keeping the shape of the non-reduced axes.
+        """
+        padding = {
+            a: Halo(p.left, p.right)
+            for a, p in self.padding.items()
+            if axes is None or a in axes
+        }
+        if not padding:
+            return self
+
+        return self.crop_halo(padding)
 
     def squeeze(self, dim: AxisId | Sequence[AxisId] | None = None) -> Self:
         """Return a new tensor with squeezed data."""
@@ -701,7 +775,7 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
     @classmethod
     def _from_reduced_xarray(cls, data: xr.DataArray) -> Self:
         tensor = cls.from_xarray(data)
-        for key in ("physical_scale", "physical_scale_unit"):
+        for key in ("physical_scale", "physical_scale_unit", "padding"):
             if (values := tensor.data.attrs.get(key)) is not None and is_mapping(
                 values
             ):
@@ -745,6 +819,12 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
             # add multi-index removed by padding when batch axis is not padded
             padded_tensor = padded_tensor.assign_batch_multi_index(idx)
 
+        padding = dict(self.padding)
+        for a, p in pad_width.items():
+            old = padding.get(a, PadWidth(0, 0))
+            padding[a] = PadWidth(old.left + p.left, old.right + p.right)
+
+        padded_tensor.padding = padding
         return padded_tensor
 
     def pad_to(
@@ -817,15 +897,19 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
             )
         )
 
-    def resize_to(
+    def crop_or_pad_to(
         self,
         sizes: PerAxis[int],
         *,
         pad_where: PadWhere | PerAxis[PadWhere] = "left_and_right",
         crop_where: CropWhere | PerAxis[CropWhere] = "left_and_right",
         pad_mode: PadMode = "symmetric",
-    ):
-        """return cropped/padded tensor with `sizes`"""
+    ) -> Self:
+        """Return a tensor cropped and/or padded to `sizes`.
+
+        Axes in `sizes` that are missing from the tensor are added.
+        The data is not rescaled.
+        """
         crop_to_sizes: dict[AxisId, int] = {}
         pad_to_sizes: dict[AxisId, int] = {}
         new_axes = dict(sizes)
@@ -850,6 +934,24 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
             tensor = tensor.expand_dims(new_axes)
 
         return tensor
+
+    def resize_to(
+        self,
+        sizes: PerAxis[int],
+        *,
+        pad_where: PadWhere | PerAxis[PadWhere] = "left_and_right",
+        crop_where: CropWhere | PerAxis[CropWhere] = "left_and_right",
+        pad_mode: PadMode = "symmetric",
+    ) -> Self:
+        """deprecated alias of `crop_or_pad_to`"""
+        warnings.warn(
+            "`Tensor.resize_to()` is deprecated, use `Tensor.crop_or_pad_to()` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.crop_or_pad_to(
+            sizes, pad_where=pad_where, crop_where=crop_where, pad_mode=pad_mode
+        )
 
     def std(self, dim: AxisId | Sequence[AxisId] | None = None) -> Self:
         return self.__class__._from_reduced_xarray(
@@ -1347,3 +1449,50 @@ def _get_array_view(
             return view
 
     return None
+
+
+def _get_padding_after_indexing(
+    padding: PerAxis[PadWidth],
+    key: slice | int | PerAxis[slice | int] | xr.DataArray,
+    sizes: PerAxis[int],
+    dims: Sequence[AxisId],
+) -> dict[AxisId, PadWidth]:
+    """Padding that remains after indexing a padded tensor with `key`."""
+    if not padding:
+        return {}
+
+    if isinstance(key, xr.DataArray):
+        raise NotImplementedError(
+            "Indexing a padded tensor by an array is not supported."
+            + " Use `crop_padding()` first."
+        )
+
+    if isinstance(key, (slice, int)):
+        # like xarray: a single index applies to the first axis
+        key = {dims[0]: key}
+
+    ret: dict[AxisId, PadWidth] = {}
+    for a, p in padding.items():
+        k = key.get(a, slice(None))
+        if isinstance(k, int):
+            continue  # axis is dropped
+
+        selected = range(*k.indices(sizes[a]))
+        reverse = selected.step < 0
+        if reverse:
+            selected = selected[::-1]
+
+        left = _count_below(selected, p.left)
+        right = len(selected) - _count_below(selected, sizes[a] - p.right)
+        if reverse:
+            left, right = right, left
+
+        if left or right:
+            ret[a] = PadWidth(left, right)
+
+    return ret
+
+
+def _count_below(r: range, index: int) -> int:
+    """number of elements in `r` (with positive step) smaller than `index`"""
+    return len(range(r.start, min(r.stop, index), r.step))

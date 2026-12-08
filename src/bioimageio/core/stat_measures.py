@@ -111,7 +111,7 @@ class SampleMean(_Mean, SampleMeasureBase, frozen=True):
     """The mean value of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.mean(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -135,7 +135,7 @@ class SampleStd(_Std, SampleMeasureBase, frozen=True):
     """The standard deviation of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.std(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -159,7 +159,7 @@ class SampleVar(_Var, SampleMeasureBase, frozen=True):
     """The variance of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.var(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -192,7 +192,7 @@ class SampleQuantile(_Quantile, SampleMeasureBase, frozen=True):
     See https://numpy.org/devdocs/reference/generated/numpy.quantile.html#numpy-quantile for details."""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.quantile(self.q, dim=self.axes, method=self.method)
 
     def model_post_init(self, __context: Any, /):

@@ -6,6 +6,14 @@
   that is applied to the whole sample (e.g. after output blocks are assembled).
 - rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`
   (and add `SimpleSamplewiseOperator`)
+- rename `Tensor.resize_to` to `Tensor.crop_or_pad_to` to avoid confusion with rescaling
+  (`Tensor.resize_to` is a deprecated alias)
+- sample and dataset statistics exclude padding added to compensate for the model's halo:
+  `Tensor.padding` records padding (added by `Tensor.pad`, reduced by indexing, e.g. `Tensor.crop_halo`,
+  and mapped from model inputs to outputs by the `PredictionPipeline`); statistics are computed on the
+  unpadded region (`Tensor.crop_padding()`). `Sample.padding` and `Sample.crop_padding()` are convenience
+  accessors for all members. Previously, e.g. `scale_range` percentiles were computed
+  on the padded input, so padded predictions differed from unpadded ones.
 
 ### 0.12.0
 

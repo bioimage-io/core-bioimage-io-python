@@ -31,6 +31,7 @@ from .digest_spec import (
     TensorSource,
     get_input_halo,
     get_member_ids,
+    get_output_padding,
     get_output_tensor_metadata,
     get_tensor,
     transpose_sample_for_model,
@@ -433,6 +434,7 @@ class PredictionPipeline(_PredictionPipelineBase):
         return bool(self._samplewise_postprocessing)
 
     def apply_input_padding(self, sample: Sample) -> None:
+        """Pad `sample` in-place by the model's input halo (recorded in `Tensor.padding`)."""
         padded_sample = sample.pad(
             pad_width=self._default_input_halo, mode=self._pad_mode
         )
@@ -484,6 +486,7 @@ class PredictionPipeline(_PredictionPipelineBase):
             op(sample)
 
     def apply_output_cropping(self, sample: Sample) -> None:
+        """Crop the model's output halo from `sample` in-place (reduces `Tensor.padding`)."""
         sample.members = {
             m: t.crop_halo(self._default_output_halo.get(m))
             for m, t in sample.members.items()
@@ -540,7 +543,7 @@ class PredictionPipeline(_PredictionPipelineBase):
         output_members = {
             k: v for k, v in self._forward(sample.members).items() if v is not None
         }
-
+        self._set_output_padding(output_members, sample.members)
         output = Sample(members=output_members, stat=sample.stat, id=sample.id)
         if not skip_postprocessing:
             self.apply_postprocessing(output)
@@ -589,6 +592,7 @@ class PredictionPipeline(_PredictionPipelineBase):
             chunk_shape=settings.processing_chunk_min_bytes,
             block_shape=block_shape,
         )
+        self._set_output_padding(output_members, sample.members)
         sample = Sample(id=sample.id, members=output_members, stat=sample.stat)
 
         if not skip_postprocessing:
@@ -598,6 +602,16 @@ class PredictionPipeline(_PredictionPipelineBase):
             self.apply_output_cropping(sample)
 
         return sample
+
+    def _set_output_padding(
+        self, outputs: PerMember[Tensor], inputs: PerMember[Tensor]
+    ) -> None:
+        """Set `Tensor.padding` of `outputs` mapped from the padding of `inputs`."""
+        output_padding = get_output_padding(
+            self._model_descr, {m: t.padding for m, t in inputs.items()}
+        )
+        for m, t in outputs.items():
+            t.padding = output_padding.get(m, {})
 
     def _forward(self, inputs: PerMember[Tensor]) -> PerMember[Tensor | None]:
         outputs = self._adapter.forward(inputs)

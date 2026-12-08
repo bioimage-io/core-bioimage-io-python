@@ -3,6 +3,7 @@ from __future__ import annotations
 import collections.abc
 import importlib.abc
 import importlib.util
+import math
 import sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from itertools import chain
@@ -36,7 +37,7 @@ from bioimageio.spec.utils import load_array
 from ._utils.type_hints import cast_and_assert
 from .axis import CHANNEL_AXIS_ID, Axis, AxisId, AxisInfo, PerAxis
 from .block import LinearAxisTransform
-from .common import Halo, MemberId, PerMember, SampleId
+from .common import Halo, MemberId, PadWidth, PerMember, SampleId
 from .io import load_tensor
 from .sample import (
     Sample,
@@ -449,6 +450,86 @@ def get_input_halo(
             )
 
     return input_halo
+
+
+def get_output_padding(
+    model: AnyModelDescr, input_padding: PerMember[PerAxis[PadWidth]]
+) -> dict[MemberId, dict[AxisId, PadWidth]]:
+    """Map the padding of input tensors to the output tensors.
+
+    An output axis is padded if its size references a padded input axis,
+    directly or through other output axes ([SizeReference][]).
+    The padding is scaled by `input_axis.scale / output_axis.scale`
+    and fractions are rounded up, so that any output entry derived from padding
+    counts as padding.
+
+    Note:
+        If a size reference has an `offset`, it is undefined where the output is
+        cropped (or extended) relative to the input. The padding of such an axis is
+        not mapped (with a warning), so output statistics may include it.
+    """
+    if isinstance(model, v0_4.ModelDescr) or not any(
+        p != PadWidth(0, 0) for pad in input_padding.values() for p in pad.values()
+    ):
+        return {}
+
+    all_axes = {
+        (t.id, a.id): a for t in chain(model.inputs, model.outputs) for a in t.axes
+    }
+    input_ids = {t.id for t in model.inputs}
+    output_padding: dict[MemberId, dict[AxisId, PadWidth]] = {}
+    for t in model.outputs:
+        for a in t.axes:
+            size = a.size
+            seen: set[tuple[MemberId, AxisId]] = set()
+            input_axis_key = None
+            has_offset = False
+            while isinstance(size, v0_5.SizeReference):
+                key = (size.tensor_id, size.axis_id)
+                if key in seen:
+                    break
+
+                seen.add(key)
+                has_offset = has_offset or size.offset != 0
+                if size.tensor_id in input_ids:
+                    input_axis_key = key
+                    break
+
+                size = all_axes[key].size
+
+            if input_axis_key is None:
+                continue
+
+            pad = input_padding.get(input_axis_key[0], {}).get(input_axis_key[1])
+            if pad is None or pad == PadWidth(0, 0):
+                continue
+
+            if has_offset:
+                logger.warning(
+                    "Cannot map input padding {} of {}.{} to output axis {}.{} with a"
+                    + " size offset; statistics of this output may include padding.",
+                    pad,
+                    *input_axis_key,
+                    t.id,
+                    a.id,
+                )
+                continue
+
+            factor = all_axes[input_axis_key].scale / a.scale
+            output_padding.setdefault(t.id, {})[a.id] = PadWidth(
+                _scale_padding(pad.left, factor), _scale_padding(pad.right, factor)
+            )
+
+    return output_padding
+
+
+def _scale_padding(pad: int, factor: float) -> int:
+    scaled = pad * factor
+    rounded = round(scaled)
+    if abs(scaled - rounded) < 1e-6:
+        return rounded
+    else:
+        return math.ceil(scaled)
 
 
 def get_block_transform(
