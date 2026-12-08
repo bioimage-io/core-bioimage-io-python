@@ -1,5 +1,9 @@
 ### 0.12.1 (not yet released)
 
+- support `zero_mean_unit_variance` with `scale: mad`: new measures `SampleMad` and `DatasetMad`
+  (unscaled median absolute deviation; dataset MAD exact with `dataset_fits_in_memory=True`,
+  otherwise estimated as the mean of sample MADs). Like other statistics, they can be precomputed
+  and passed in (e.g. computed on a center region), see `fixed_dataset_statistics` of `create_prediction_pipeline`.
 - add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
 - bump spec to 0.5.16.0
 - support `blockwise` flag of custom processing: `blockwise: false` creates a `CustomProcessingSamplewise` operator

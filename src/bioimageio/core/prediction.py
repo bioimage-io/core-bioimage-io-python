@@ -129,6 +129,7 @@ def predict(
     Returns:
         The eager (numpy-based) output sample if **model** was not given as a prediction pipeline and **output_path** was None.
         The lazy (dask-based) output sample if **model** was given as a prediction pipeline and **output_path** was None.
+            Compute it (e.g. `sample.as_numpy()`) before the prediction pipeline is closed.
         The mapping of output tensor id to output file path if **output_path** was given.
     """
     if cache_path_after_preprocessing is not None:

@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from ._op_base import Operator
+from ._utils.statistics import compute_mad
 from .axis import AxisId
 from .common import MemberId, PerMember, QuantileMethod
 from .tensor import Tensor
@@ -173,6 +174,35 @@ class DatasetVar(_Var, DatasetMeasureBase, frozen=True):
         assert self.axes is None or AxisId("batch") in self.axes
 
 
+class _Mad(BaseModel, frozen=True):
+    name: Literal["mad"] = "mad"
+    axes: tuple[AxisId, ...] | None = None
+    """`axes` to reduce"""
+
+
+class SampleMad(_Mad, SampleMeasureBase, frozen=True):
+    """The median absolute deviation `median(|x - median(x)|)` of a single tensor.
+
+    Note:
+        Unscaled, i.e. without the factor 1.4826 that makes it consistent with the
+        standard deviation of normally distributed data.
+    """
+
+    def compute(self, sample: SampleLike) -> MeasureValue:
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
+        return compute_mad(tensor, self.axes)
+
+    def model_post_init(self, __context: Any, /):
+        assert self.axes is None or AxisId("batch") not in self.axes
+
+
+class DatasetMad(_Mad, DatasetMeasureBase, frozen=True):
+    """The median absolute deviation `median(|x - median(x)|)` across multiple samples (unscaled)"""
+
+    def model_post_init(self, __context: Any, /):
+        assert self.axes is None or AxisId("batch") in self.axes
+
+
 class _Quantile(BaseModel, frozen=True):
     name: Literal["quantile"] = "quantile"
     q: float
@@ -209,10 +239,12 @@ class DatasetQuantile(_Quantile, DatasetMeasureBase, frozen=True):
 
 
 SampleMeasure: TypeAlias = Annotated[
-    SampleMean | SampleStd | SampleVar | SampleQuantile, Discriminator("name")
+    SampleMean | SampleStd | SampleVar | SampleMad | SampleQuantile,
+    Discriminator("name"),
 ]
 DatasetMeasure: TypeAlias = Annotated[
-    DatasetMean | DatasetStd | DatasetVar | DatasetQuantile, Discriminator("name")
+    DatasetMean | DatasetStd | DatasetVar | DatasetMad | DatasetQuantile,
+    Discriminator("name"),
 ]
 Measure: TypeAlias = Annotated[SampleMeasure | DatasetMeasure, Discriminator("scope")]
 Stat: TypeAlias = dict[Measure, MeasureValue]
@@ -220,4 +252,5 @@ Stat: TypeAlias = dict[Measure, MeasureValue]
 MeanMeasure: TypeAlias = SampleMean | DatasetMean
 StdMeasure: TypeAlias = SampleStd | DatasetStd
 VarMeasure: TypeAlias = SampleVar | DatasetVar
+MadMeasure: TypeAlias = SampleMad | DatasetMad
 PercentileMeasure: TypeAlias = SampleQuantile | DatasetQuantile

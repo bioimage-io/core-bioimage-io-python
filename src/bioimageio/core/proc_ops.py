@@ -9,6 +9,7 @@ from types import MappingProxyType
 from typing import (
     Annotated,
     Any,
+    ClassVar,
     Literal,
     cast,
 )
@@ -47,13 +48,16 @@ from .digest_spec import get_member_id, import_callable
 from .sample import Sample
 from .stat_calculators import StatsCalculator
 from .stat_measures import (
+    DatasetMad,
     DatasetMean,
     DatasetMeasureBase,
     DatasetQuantile,
     DatasetStd,
+    MadMeasure,
     MeanMeasure,
     Measure,
     MeasureValue,
+    SampleMad,
     SampleMean,
     SampleQuantile,
     SampleStd,
@@ -817,10 +821,18 @@ class Softmax(SimpleBlockwiseOperator):
 
 @dataclass(frozen=True)
 class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
-    """normalize to zero mean, unit variance."""
+    """normalize to zero mean, unit variance.
+
+    `out = (x - mean) / (scale + eps)` with `scale` the standard deviation, or
+    `MAD_TO_STD * mad` with the median absolute deviation `mad`.
+    """
+
+    MAD_TO_STD: ClassVar[float] = 1.4826
+    """makes the median absolute deviation consistent with the standard deviation of normally distributed data"""
 
     mean: MeanMeasure
-    std: StdMeasure
+    std: StdMeasure | MadMeasure
+    """spread measure: standard deviation, or (unscaled) median absolute deviation"""
 
     eps: float = 1e-6
 
@@ -843,12 +855,13 @@ class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
         preceding_ops: Sequence[Operator] = (),
     ):
         dataset_mode, axes = _get_axes(descr.kwargs)
+        use_mad = getattr(descr.kwargs, "scale", "std") == "mad"
         if dataset_mode:
             Mean = DatasetMean
-            Std = DatasetStd
+            Std = DatasetMad if use_mad else DatasetStd
         else:
             Mean = SampleMean
-            Std = SampleStd
+            Std = SampleMad if use_mad else SampleStd
 
         relevant_ops = get_relevant_preceding_ops(member_id, preceding_ops)
         return cls(
@@ -859,14 +872,25 @@ class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
             eps=descr.kwargs.eps,
         )
 
+    @property
+    def uses_mad(self) -> bool:
+        return isinstance(self.std, (SampleMad, DatasetMad))
+
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
         mean = stat[self.mean]
-        std = stat[self.std]
-        return (x - mean) / (std + self.eps)
+        scale = stat[self.std]
+        if self.uses_mad:
+            scale = scale * self.MAD_TO_STD
+
+        return (x - mean) / (scale + self.eps)
 
     def get_descr(self):
         return v0_5.ZeroMeanUnitVarianceDescr(
-            kwargs=v0_5.ZeroMeanUnitVarianceKwargs(axes=self.mean.axes, eps=self.eps)
+            kwargs=v0_5.ZeroMeanUnitVarianceKwargs(
+                axes=self.mean.axes,
+                eps=self.eps,
+                measure_of_spread="mad" if self.uses_mad else "std",
+            )
         )
 
 

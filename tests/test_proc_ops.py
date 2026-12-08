@@ -1146,3 +1146,185 @@ def test_custom_processing_on_lazy_data(tid: MemberId, blockwise: bool) -> None:
         assert seen_shapes == [(2, 3)] * 4
     else:
         assert seen_shapes == [(4, 6)]
+
+
+def _crop_x(a: NDArray[Any]) -> NDArray[Any]:
+    return a[..., 1:-1]
+
+
+def _drop_x(a: NDArray[Any]) -> NDArray[Any]:
+    return a.sum(axis=-1)
+
+
+def _add_channel(a: NDArray[Any]) -> NDArray[Any]:
+    return np.concatenate([a, a], axis=0)
+
+
+_SHAPE_CHANGING_OPS = {
+    "crop_x": _crop_x,
+    "drop_x": _drop_x,
+    "add_channel": _add_channel,
+}
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+@pytest.mark.parametrize("blockwise", [True, False])
+@pytest.mark.parametrize(
+    "factory_name,match",
+    [
+        ("crop_x", r"'x': 8 -> 6\..*must not change the tensor shape"),
+        ("drop_x", r"number of dimensions changed from 3 to 2"),
+        ("add_channel", r"'channel': 2 -> 4\. Changing the number of channels"),
+    ],
+)
+def test_custom_processing_rejects_shape_changes(
+    tid: MemberId, lazy: bool, blockwise: bool, factory_name: str, match: str
+) -> None:
+    import dask.array as da
+
+    from bioimageio.core.proc_ops import (
+        CustomProcessingBlockwise,
+        CustomProcessingSamplewise,
+        CustomProcessingShapeError,
+    )
+
+    np_data = np.ones((2, 8, 8), dtype=np.float32)
+    chunks: Any = -1
+    data: Any = (
+        cast_and_assert(da.Array, da.from_array(np_data, chunks=chunks))
+        if lazy
+        else np_data
+    )
+    sample = Sample(
+        members={tid: Tensor(data, dims=("channel", "y", "x"))}, stat={}, id=None
+    )
+    op_cls = CustomProcessingBlockwise if blockwise else CustomProcessingSamplewise
+    func = _SHAPE_CHANGING_OPS[factory_name]
+    op = op_cls(tid, tid, custom_factory=lambda: func, kwargs={})
+    with pytest.raises(CustomProcessingShapeError, match=match):
+        op(sample)
+        # lazy data: the shape check runs on computation
+        _ = sample.members[tid].to_numpy()
+
+
+def test_blockwise_custom_processing_uses_halo_on_lazy_data(tid: MemberId) -> None:
+    """Overlapping blocks (by `halo`) reproduce whole-sample results of a local filter."""
+    import dask.array as da
+
+    from bioimageio.core.common import Halo, PadWidth
+    from bioimageio.core.proc_ops import CustomProcessingBlockwise
+
+    def smooth():
+        def run(array: NDArray[Any]) -> NDArray[Any]:
+            size: Any = (1, 5, 5)
+            return cast_and_assert(
+                np.ndarray,
+                scipy.ndimage.uniform_filter(array, size=size, mode="nearest"),
+            )
+
+        return run
+
+    rng = np.random.default_rng(0)
+    np_data = rng.random((1, 20, 23)).astype(np.float32)
+    expected = smooth()(np_data)
+    dims = ("batch", "y", "x")
+    padding = {AxisId("y"): PadWidth(2, 2), AxisId("x"): PadWidth(3, 3)}
+
+    def run_op(halo: dict[AxisId, Halo]) -> Tensor:
+        chunks: Any = (1, 6, 7)
+        t = Tensor(
+            cast_and_assert(da.Array, da.from_array(np_data, chunks=chunks)), dims=dims
+        )
+        t.padding = padding
+        sample = Sample(members={tid: t}, stat={}, id=None)
+        op = CustomProcessingBlockwise(
+            tid, tid, custom_factory=smooth, kwargs={}, halo=halo
+        )
+        op(sample)
+        out = sample.members[tid]
+        assert isinstance(out.data.data, da.Array)
+        return out
+
+    out = run_op({AxisId("y"): Halo(2, 2), AxisId("x"): Halo(3, 3)})
+    assert out.padding == padding
+    np.testing.assert_allclose(out.to_numpy(), expected, rtol=1e-6)
+
+    # sanity check: without halo the block boundaries are visible
+    out_wo_halo = run_op({})
+    assert not np.allclose(out_wo_halo.to_numpy(), expected, rtol=1e-6)
+
+
+def test_get_proc_passes_output_halo_to_blockwise_custom_processing(
+    tmp_path: Path,
+) -> None:
+    from bioimageio.core.common import Halo
+    from bioimageio.core.proc_ops import CustomProcessingBlockwise, get_proc
+    from bioimageio.spec.model import v0_5
+
+    src = tmp_path / "my_custom_proc.py"
+    _ = src.write_text("def identity():\n    return lambda a: a\n")
+    descr = v0_5.CustomProcessingDescr(
+        id="custom", blockwise=True, callable="identity", source=src
+    )
+    output_descr = v0_5.OutputTensorDescr.model_construct(
+        id=v0_5.TensorId("out"),
+        axes=[
+            v0_5.BatchAxis(),
+            v0_5.SpaceOutputAxisWithHalo.model_construct(id=v0_5.AxisId("y"), halo=4),
+            v0_5.SpaceOutputAxis(id=v0_5.AxisId("x"), size=8),
+        ],
+    )
+    op = get_proc(descr, output_descr)
+    assert isinstance(op, CustomProcessingBlockwise)
+    assert dict(op.halo) == {AxisId("y"): Halo(4, 4)}
+
+
+def test_blockwise_custom_processing_with_unknown_axis_size(tid: MemberId) -> None:
+    """Lazy data is split into overlapping blocks along known axes only."""
+    import dask.array as da
+    from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
+
+    from bioimageio.core.common import Halo
+    from bioimageio.core.proc_ops import CustomProcessingBlockwise
+
+    seen_shapes: list[tuple[int, ...]] = []
+
+    def smooth():
+        def run(array: NDArray[Any]) -> NDArray[Any]:
+            if array.size:  # ignore dtype inference calls
+                seen_shapes.append(array.shape)
+            size: Any = (1, 3, 5)
+            return cast_and_assert(
+                np.ndarray,
+                scipy.ndimage.uniform_filter(array, size=size, mode="nearest"),
+            )
+
+        return run
+
+    rng = np.random.default_rng(0)
+    np_data = rng.random((1, 10, 30)).astype(np.float32)
+    shape: Any = (1, np.nan, 30)
+    lazy = cast_and_assert(
+        da.Array,
+        da.from_delayed(delayed(lambda: np_data)(), shape=shape, dtype=np_data.dtype),
+    )
+    chunks: Any = {2: 8}
+    lazy = cast_and_assert(da.Array, lazy.rechunk(chunks))
+    sample = Sample(
+        members={tid: Tensor(lazy, dims=("batch", "y", "x"))}, stat={}, id=None
+    )
+    op = CustomProcessingBlockwise(
+        tid,
+        tid,
+        custom_factory=smooth,
+        kwargs={},
+        halo={AxisId("y"): Halo(1, 1), AxisId("x"): Halo(2, 2)},
+    )
+    op(sample)
+    out = sample.members[tid]
+    assert np.isnan(out.tagged_shape[AxisId("y")])
+    assert out.tagged_shape[AxisId("x")] == 30
+    actual = out.to_numpy()
+    # y is not split (and its halo is unused), x is split into chunks + halo
+    assert seen_shapes == [(1, 10, 12)] * 4
+    np.testing.assert_allclose(actual, smooth()(np_data), rtol=1e-6)

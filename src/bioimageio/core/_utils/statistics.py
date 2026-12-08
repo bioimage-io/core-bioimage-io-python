@@ -27,3 +27,9 @@ def compute_quantiles(
         )
     )
     return tensor.quantile(q, dim=axes, method=method)
+
+
+def compute_mad(tensor: Tensor, axes: Sequence[AxisId] | None) -> Tensor:
+    """Median absolute deviation `median(|tensor - median(tensor)|)` over `axes` (unscaled)."""
+    median = compute_quantiles(tensor, 0.5, axes, "linear")
+    return compute_quantiles(abs(tensor - median), 0.5, axes, "linear")
