@@ -19,6 +19,7 @@ import dask.array as da
 import numpy as np
 import pandas as pd  # pyright: ignore[reportMissingTypeStubs]
 import xarray as xr
+from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
 from loguru import logger
 from numpy.typing import DTypeLike, NDArray
 from typing_extensions import Self, assert_never
@@ -797,17 +798,23 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
         pad_width = {a: PadWidth.create(p) for a, p in pad_width.items()}
         mode_name, constant_value = resolve_pad_mode(mode)
 
-        padded_tensor = self.__class__.from_xarray(
-            cast_and_assert(
-                xr.DataArray,
-                self._data.pad(
-                    pad_width=pad_width,
-                    mode=mode_name,
-                    constant_values=constant_value,
-                    keep_attrs=True,
-                ),
+        data = self._data.data
+        if isinstance(data, da.Array) and any(np.isnan(s) for s in data.shape):
+            padded_tensor = self._pad_unknown_size(
+                data, pad_width, mode_name, constant_value
             )
-        )
+        else:
+            padded_tensor = self.__class__.from_xarray(
+                cast_and_assert(
+                    xr.DataArray,
+                    self._data.pad(
+                        pad_width=pad_width,
+                        mode=mode_name,
+                        constant_values=constant_value,
+                        keep_attrs=True,
+                    ),
+                )
+            )
 
         if (
             BATCH_AXIS_ID in self.dims
@@ -826,6 +833,44 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
 
         padded_tensor.padding = padding
         return padded_tensor
+
+    def _pad_unknown_size(
+        self,
+        data: da.Array,
+        pad_width: Mapping[AxisId, PadWidth],
+        mode_name: str,
+        constant_value: float | None,
+    ) -> Self:
+        """Pad a lazy array with unknown axis sizes (NaN), which dask cannot pad.
+
+        The whole array is padded in a single (lazy) task.
+        """
+        widths = [tuple(pad_width.get(a, PadWidth(0, 0))) for a in self.dims]
+        kwargs: dict[str, Any] = (
+            {} if constant_value is None else {"constant_values": constant_value}
+        )
+        padded = da.from_delayed(
+            delayed(np.pad)(data, widths, mode=mode_name, **kwargs),
+            shape=tuple(s + sum(w) for s, w in zip(data.shape, widths)),
+            dtype=cast(np.dtype[Any], data.dtype),
+        )
+        padded_axes = {a for a, w in zip(self.dims, widths) if any(w)}
+        return self.__class__.from_xarray(
+            xr.DataArray(
+                padded,
+                dims=self.dims,
+                # coordinates along padded axes are dropped (like xarray pads them with NaN)
+                coords={
+                    k: c
+                    for k, c in cast(
+                        Mapping[Hashable, xr.DataArray], self._data.coords
+                    ).items()
+                    if not padded_axes.intersection(c.dims)
+                },
+                attrs=self._data.attrs,
+                name=self._data.name,
+            )
+        )
 
     def pad_to(
         self,

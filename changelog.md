@@ -6,6 +6,8 @@
   that is applied to the whole sample (e.g. after output blocks are assembled).
 - rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`
   (and add `SimpleSamplewiseOperator`)
+  - apply `CustomProcessingBlockwise` with output halo (when used for custom postprocessing,
+   custom preprocessing is not specified in spec yet)
 - rename `Tensor.resize_to` to `Tensor.crop_or_pad_to` to avoid confusion with rescaling
   (`Tensor.resize_to` is a deprecated alias)
 - sample and dataset statistics exclude padding added to compensate for the model's halo:
@@ -117,9 +119,10 @@
 - fixes:
   - CLI
     - improved handling of summary argument to not create a path with brackets when given a list of paths.
-    - improved backward compatibility when runnig tests for models specifying an older bioimageio.core version in their environment.
-    This is relevant when using `runtime_env="as-described"`.
-    It works by simply trying option `--summary` (new option name) and `--summary-path` (outdated option name)
+    - improved backward compatibility when runnig tests for models specifying an older bioimageio.core version
+      in their environment.
+      This is relevant when using `runtime_env="as-described"`.
+      It works by simply trying option `--summary` (new option name) and `--summary-path` (outdated option name)
 
 ### 0.9.0
 

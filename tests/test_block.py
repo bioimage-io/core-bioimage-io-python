@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal, cast
 
 import numpy as np
@@ -191,3 +191,110 @@ def test_chunk_shape_allows_different_fixed_axis_sizes():
     }
 
     assert get_chunk_shape(inputs, block_shape, chunk_min_bytes=1) == block_shape
+
+
+def _lazy_with_unknown_size(data: np.ndarray, unknown_axis: int, chunks: int) -> Tensor:
+    """dask array backed tensor with unknown size (NaN) along `unknown_axis`."""
+    import dask.array as da
+    from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
+
+    shape = tuple(np.nan if i == unknown_axis else s for i, s in enumerate(data.shape))
+    array = da.from_delayed(delayed(lambda: data)(), shape=shape, dtype=data.dtype)
+    known_axes = {i: chunks for i in range(data.ndim) if i != unknown_axis}
+    return Tensor(
+        cast(da.Array, array.rechunk(known_axes)), dims=[AxisId("y"), AxisId("x")]
+    )
+
+
+@pytest.mark.parametrize("mode", ["parallel", "sequential"])
+@pytest.mark.parametrize("pad_boundary", ["allow", True, False])
+def test_unknown_axis_size_is_not_split(
+    mode: Literal["parallel", "sequential"],
+    pad_boundary: Literal["allow", True, False],
+):
+    y, x, member = AxisId("y"), AxisId("x"), MemberId("input")
+    data = np.arange(7 * 30).reshape(7, 30)
+    calls: list[tuple[float, int]] = []
+
+    def identity(inputs: PerMember[Tensor]) -> PerMember[Tensor]:
+        t = inputs[member]
+        calls.append((t.tagged_shape[y], t.tagged_shape[x]))
+        return inputs
+
+    result = apply_blockwise(
+        identity,
+        {member: _lazy_with_unknown_size(data, unknown_axis=0, chunks=8)},
+        block_shape={member: {y: 4, x: 10}},  # y block size is ignored
+        chunk_shape={member: {y: 4, x: 20}},
+        pad_mode="edge",
+        pad_boundary=pad_boundary,
+        input_halo={member: {x: Halo(1, 1)}},
+        output_halo={member: {x: Halo(1, 1)}},
+        get_output_shape=lambda shapes: shapes,
+        blockwise_processing_mode=mode,
+    )
+    out = result[member]
+    assert np.isnan(out.tagged_shape[y])
+    assert out.tagged_shape[x] == 30
+    np.testing.assert_array_equal(out.to_numpy(), data)
+    assert len(calls) > 1, "expected blocking along the known axis"
+    assert all(np.isnan(sy) and sx == 10 for sy, sx in calls)
+
+
+def test_halo_along_unknown_axis_size_is_rejected():
+    y, x = AxisId("y"), AxisId("x")
+    with pytest.raises(ValueError, match="halo along axes of unknown size"):
+        _ = split_tensor_into_blocks(
+            _lazy_with_unknown_size(np.zeros((4, 8)), unknown_axis=0, chunks=4),
+            block_shape={x: 4},
+            halo={y: Halo(1, 1)},
+            pad_mode="edge",
+        )
+
+
+def test_blocks_keep_unknown_axis_size_explicit():
+    y, x = AxisId("y"), AxisId("x")
+    tensor = _lazy_with_unknown_size(np.zeros((5, 8)), unknown_axis=0, chunks=4)
+    blocks = split_tensor_into_blocks(
+        tensor,
+        block_shape={y: 2, x: 6},  # y block size is ignored
+        halo={x: Halo(1, 1)},
+        pad_mode="edge",
+    )
+    assert blocks.shape == (1, 2)
+    for block in cast(Sequence[Block], blocks.flat):
+        assert np.isnan(block.full_shape[y]) and block.full_shape[x] == 8
+        assert block.unknown_size_axes == {y}
+        for s in (block.inner_slice[y], block.outer_slice[y]):
+            assert s.start == 0 and np.isnan(s.stop)
+        assert np.isnan(block.shape[y]) and block.shape[x] == 6
+        assert y not in block.padding
+        outer = block.outer_tensor
+        assert np.isnan(outer.tagged_shape[y]) and outer.tagged_shape[x] == 6
+        np.testing.assert_array_equal(outer.to_numpy(), np.zeros((5, 6)))
+
+
+def test_get_output_shape_receives_unknown_axis_size():
+    y, x, member = AxisId("y"), AxisId("x"), MemberId("input")
+    data = np.arange(5 * 8).reshape(5, 8)
+    valid_input_shapes: list[dict[AxisId, int]] = []
+
+    def get_output_shape(
+        shapes: PerMember[Mapping[AxisId, int]],
+    ) -> PerMember[Mapping[AxisId, int]]:
+        valid_input_shapes.append(dict(shapes[member]))
+        return shapes
+
+    result = apply_blockwise(
+        lambda inputs: inputs,
+        {member: _lazy_with_unknown_size(data, unknown_axis=0, chunks=8)},
+        block_shape={member: {x: 4}},
+        chunk_shape={member: {x: 4}},
+        pad_mode="edge",
+        input_halo={},
+        output_halo={},
+        get_output_shape=get_output_shape,
+    )
+    np.testing.assert_array_equal(result[member].to_numpy(), data)
+    assert valid_input_shapes
+    assert all(np.isnan(s[y]) and s[x] == 4 for s in valid_input_shapes)

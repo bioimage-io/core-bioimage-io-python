@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import partial
-from math import ceil, floor, prod
+from math import ceil, floor, isnan, prod
 from types import MappingProxyType
 from typing import (
     Annotated,
@@ -37,6 +37,19 @@ from .common import (
     SliceInfoWithOverlap,
 )
 from .tensor import Array, Tensor
+
+
+def get_unknown_size_axes(tensor: Tensor) -> frozenset[AxisId]:
+    """Axes of `tensor` with unknown size (NaN), e.g. of lazy outputs with data dependent shape.
+
+    Axes of unknown size are never split into blocks, i.e. blocks always span them completely.
+    """
+    return frozenset(a for a, s in tensor.tagged_shape.items() if isnan(s))
+
+
+def _get_known_sizes(tensor: Tensor) -> dict[AxisId, int]:
+    """Axis sizes of `tensor`, omitting axes of unknown size (NaN)."""
+    return {a: s for a, s in tensor.tagged_shape.items() if not isnan(s)}
 
 
 @dataclass
@@ -81,11 +94,15 @@ class BlockMeta:
     - Inner and outer slices are specified in sample member coordinates.
     - The outer_slice of a block at the sample edge may overlap by more than the
         halo with the neighboring block (the inner slices will not overlap though).
+    - Axes of unknown size (NaN in `full_shape`) are never split:
+        Blocks span them completely without halo, i.e. their inner and outer slices
+        are `SliceInfo(0, nan)` and the block's size along them is NaN as well.
 
     """
 
     parent: PerAxis[int] | Tensor
-    """the full tensor this block is a part of, or its shape if the full tensor is not available"""
+    """the full tensor this block is a part of, or its shape if the full tensor is not available
+    (with NaN for axes of unknown size)"""
 
     inner_slice: PerAxisAnno[SliceInfo | SliceInfoWithOverlap]
     """inner region (without halo) wrt the full tensor"""
@@ -101,11 +118,16 @@ class BlockMeta:
 
     @property
     def full_shape(self) -> PerAxis[int]:
-        """shape of the full tensor this block is a part of"""
+        """shape of the full tensor this block is a part of (NaN for axes of unknown size)"""
         if isinstance(self.parent, Tensor):
             return self.parent.tagged_shape
         else:
             return self.parent
+
+    @property
+    def unknown_size_axes(self) -> frozenset[AxisId]:
+        """axes of unknown size (NaN in `full_shape`), which blocks span completely"""
+        return frozenset(a for a, s in self.full_shape.items() if isnan(s))
 
     @property
     def shape(self) -> PerAxis[int]:
@@ -125,7 +147,8 @@ class BlockMeta:
             {
                 a: p
                 for a in self.inner_slice
-                if (
+                if a not in self.unknown_size_axes  # never padded
+                and (
                     p := PadWidth(
                         (
                             self.halo[a].left
@@ -148,9 +171,12 @@ class BlockMeta:
     @property
     def outer_slice(self) -> PerAxis[SliceInfo]:
         """slice of the outer block (including halo, excluding padding) wrt the sample"""
+        unknown_size_axes = self.unknown_size_axes
         return MappingProxyType(
             {
-                a: SliceInfo(
+                a: SliceInfo(self.inner_slice[a].start, self.inner_slice[a].stop)
+                if a in unknown_size_axes  # spans the whole axis without halo
+                else SliceInfo(
                     max(
                         0,
                         self.inner_slice[a].start
@@ -228,6 +254,17 @@ class BlockMeta:
         assert all(a in self.inner_slice for a in self.halo), (
             "halo has axes not present in block"
         )
+
+        for a in self.unknown_size_axes:
+            if a not in self.inner_slice:
+                continue
+            s = self.inner_slice[a]
+            assert s.start == 0 and isnan(s.stop), (
+                f"block must span axis '{a}' of unknown size completely, got {s}"
+            )
+            assert not any(self.halo.get(a, Halo(0, 0))), (
+                f"block cannot have a halo along axis '{a}' of unknown size"
+            )
 
         if any(
             s > self.full_shape[a] + sum(self.padding.get(a, PadWidth(0, 0)))
@@ -365,7 +402,11 @@ class Block(BlockMeta):
     @property
     def outer_tensor(self) -> Tensor:
         """the outer tensor of the block (including halo and possibly padding)"""
-        outer_tensor = self.parent[self.outer_slice]
+        # axes of unknown size cannot be sliced (and are spanned completely anyway)
+        unknown_size_axes = self.unknown_size_axes
+        outer_tensor = self.parent[
+            {a: s for a, s in self.outer_slice.items() if a not in unknown_size_axes}
+        ]
         if self.padding:
             outer_tensor = outer_tensor.pad(self.padding, mode=self.pad_mode)
 
@@ -415,7 +456,9 @@ def split_tensor_into_blocks(
         block_shape: the block shape, omitted axes are treated as having a block size equal to the tensor axis size.
             To allow for variable block sizes along a given axis,
             the block size can be specified as an `AxisSize` with a `min` `max` and `step` value.
+            Axes of unknown size (NaN) are never split; their block size is ignored.
         halo: the halo around each block, omitted axes are treated as having a halo of 0.
+            Axes of unknown size cannot have a halo.
         pad_mode: the padding mode to use when the halo extends beyond the tensor boundary.
         pad_boundary:
             True: pad boundary halos, possibly more to make a single block valid;
@@ -437,9 +480,21 @@ def split_tensor_into_blocks(
     # fill in default halo (0)
     halo = {d: Halo.create(halo.get(d, 0)) for d in tensor.dims}
 
+    # axes of unknown size are not split (and cannot have a halo)
+    unknown_size_axes = get_unknown_size_axes(tensor)
+    if unknown_size_halo := {
+        a: h for a, h in halo.items() if a in unknown_size_axes and any(h)
+    }:
+        raise ValueError(
+            f"Cannot use a halo along axes of unknown size: {unknown_size_halo}"
+        )
+
+    block_shape = {a: bs for a, bs in block_shape.items() if a not in unknown_size_axes}
+    tensor_shape = _get_known_sizes(tensor)
+
     main_block_shape: dict[AxisId, int] = {}
     single_block_dims: set[AxisId] = set()
-    for d, s in tensor.tagged_shape.items():
+    for d, s in tensor_shape.items():
         outer_size = s + (sum(halo[d]) if pad_boundary is True else 0)
         bs = block_shape.get(d, outer_size)
         if isinstance(bs, AxisSize):
@@ -467,10 +522,15 @@ def split_tensor_into_blocks(
         )
 
     inner_1d_slices: dict[AxisId, list[SliceInfo | SliceInfoWithOverlap]] = {}
-    inner_sizes = {d: main_block_shape[d] - sum(halo[d]) for d in tensor.dims}
+    inner_sizes = {d: main_block_shape[d] - sum(halo[d]) for d in tensor_shape}
     for d in tensor.dims:
+        if d in unknown_size_axes:
+            # span the whole axis of unknown size
+            inner_1d_slices[d] = [SliceInfo(0, tensor.tagged_shape[d])]
+            continue
+
         inner_first_start = halo[d].left if pad_boundary is not True else 0
-        inner_last_stop = tensor.tagged_shape[d] - (
+        inner_last_stop = tensor_shape[d] - (
             halo[d].right if pad_boundary is not True else 0
         )
         inner_size = inner_sizes[d]
@@ -487,7 +547,7 @@ def split_tensor_into_blocks(
             ]
             continue
 
-        outer_size = block_shape.get(d, tensor.tagged_shape[d] + sum(halo[d]))
+        outer_size = block_shape.get(d, tensor_shape[d] + sum(halo[d]))
         if isinstance(outer_size, int):
             outer_size = AxisSize(min=outer_size)
 
@@ -644,6 +704,8 @@ def apply_blockwise(
             The shape of the blocks to be processed by func.
             May be expressed using `AxisSize` objects to allow for variable block shapes.
             Missing axes are treated as having a block size equal to the tensor axis size.
+            Axes of unknown size (NaN, e.g. of lazy outputs with data dependent shape)
+            are never split; their block size is ignored.
         pad_mode:
             The padding mode (optionally per input member) to use when the halo extends beyond the tensor boundary
         pad_boundary:
@@ -656,6 +718,7 @@ def apply_blockwise(
         get_output_shape: a function to compute the output shape based on the input shape.
             May return values <1 for output axes without halo, which means the output will be concatenated along those axes.
             (Only used if the input shape does not evenly divide by the block shape to correct overlapping outputs.)
+            Input axes of unknown size are given as NaN; output axes of unknown size are never cropped.
         chunk_shape: the shape of the chunks to process.
             Chunks are larger than blocks and help to reduce the number of tasks in the dask graph for 'parallel' processing.
             Must be larger than `block_shape`.
@@ -666,18 +729,26 @@ def apply_blockwise(
             - 'sequential': (not yet implemented) full chunk is a single task
             - 'auto': automatically choose between 'parallel' and 'sequential' based on the number of chunks to avoid large task graphs.
     """
+    # axes of unknown size (NaN) are not split, so we omit them from the block layout
+    known_sizes = {m: _get_known_sizes(t) for m, t in inputs.items()}
+
     # add missing block dims explicitly
     block_shape = {
-        m: {d: block_shape.get(m, {}).get(d, t.tagged_shape[d]) for d in t.dims}
-        for m, t in inputs.items()
+        m: {d: block_shape.get(m, {}).get(d, s) for d, s in known_sizes[m].items()}
+        for m in inputs
     }
+    if not isinstance(chunk_shape, int):
+        chunk_shape = {
+            m: {d: s for d, s in cs.items() if d in known_sizes.get(m, {})}
+            for m, cs in chunk_shape.items()
+        }
 
     max_block_shape: dict[MemberId, dict[AxisId, int]] = {}
     for m, b in block_shape.items():
         max_block_shape[m] = {}
         for d, bs in b.items():
             if isinstance(bs, AxisSize):
-                max_tensor_size = inputs[m].tagged_shape.get(d, 1)
+                max_tensor_size = known_sizes[m].get(d, 1)
                 if pad_boundary is True:
                     max_tensor_size += sum(input_halo.get(m, {}).get(d, Halo(0, 0)))
                 effective_bs = max(
@@ -716,7 +787,7 @@ def apply_blockwise(
         n_input_chunks = max(
             prod(
                 ceil(
-                    inputs[m].tagged_shape[d]
+                    known_sizes[m][d]
                     / (
                         bs
                         if isinstance((bs := block_shape[m][d]), int)
@@ -850,7 +921,7 @@ def apply_to_block_array(
             partial(da.concatenate, allow_unknown_chunksizes=True),
         )
     elif processing_mode == "sequential":
-        concatenate = cast(Callable[[Sequence[Array], int], Array], np.concatenate)
+        concatenate = _concatenate_sequential
     else:
         assert_never(processing_mode)
 
@@ -886,6 +957,16 @@ def apply_to_block_array(
     for output_id, tensor in outputs.items():
         tensor.set_metadata(first_block[output_id].get_metadata())
     return outputs
+
+
+def _concatenate_sequential(arrays: Sequence[Array], axis: int) -> Array:
+    if any(isinstance(a, da.Array) for a in arrays):
+        # `np.concatenate` dispatches to `da.concatenate` without allowing unknown chunk sizes
+        return cast(
+            da.Array, da.concatenate(arrays, axis, allow_unknown_chunksizes=True)
+        )
+    else:
+        return np.concatenate(arrays, axis)
 
 
 def apply_to_blocks(
@@ -968,12 +1049,23 @@ def apply_to_blocks(
                             keep_halo_here[a] = Halo(0, crop_halo_here[a].right)
                             crop_halo_here[a] = Halo(crop_halo_here[a].left, 0)
 
+                if unknown_size_halo := {
+                    a: h
+                    for a, h in crop_halo_here.items()
+                    if a in t.dims and isnan(t.tagged_shape[a]) and any(h)
+                }:
+                    raise ValueError(
+                        f"Cannot crop halo {unknown_size_halo} from output '{m}' "
+                        + "along axes of unknown size."
+                    )
+
                 t = t.crop_halo(crop_halo_here)
 
             overlap_halo = {
                 a: Halo(0, overlap) if a in right_input_overlap else Halo(overlap, 0)
                 for a, vs in valid_output_shape[m].items()
                 if vs >= 0
+                and not isnan(t.tagged_shape[a])  # unknown size: not split
                 and (
                     overlap := t.tagged_shape[a]
                     - sum(
@@ -1007,30 +1099,29 @@ def get_chunk_shape(
             f"Block shape specified for unknown tensors: {unknown_members}."
         )
 
+    # axes of unknown size (NaN) are not split, so we omit them from the chunk layout
+    shapes = {m: _get_known_sizes(t) for m, t in tensors.items()}
+
     # default to tensor shape for missing block dimensions or block dimensions set to -1
     block_shape = {
         m: {
-            d: t.tagged_shape[d]
-            if (b_s := block_shape.get(m, {}).get(d, -1)) == -1
-            else b_s
-            for d in t.dims
+            d: s if (b_s := block_shape.get(m, {}).get(d, -1)) == -1 else b_s
+            for d, s in shapes[m].items()
         }
-        for m, t in tensors.items()
+        for m in tensors
     }
     dim_sizes = {d: d_s for b_s in block_shape.values() for d, d_s in b_s.items()}
 
-    if not any(
-        a in tensors[m].tagged_shape for m, b_s in block_shape.items() for a in b_s
-    ):
+    if not any(a in shapes[m] for m, b_s in block_shape.items() for a in b_s):
         raise ValueError(
-            f"Block shape {block_shape} has dimensions not present in sample shape { {m: tensors[m].tagged_shape for m in tensors} }"
+            f"Block shape {block_shape} has dimensions not present in sample shape {shapes}"
         )
 
     tiled_dims = {
         d
         for m, bs in block_shape.items()
         for d, size in bs.items()
-        if size < tensors[m].tagged_shape[d]
+        if size < shapes[m][d]
     }
     if inconsistent := {
         d: f"{s} != {bs[d]} (from {m})"
@@ -1055,12 +1146,12 @@ def get_chunk_shape(
                 if get_max_chunk_size() >= chunk_min_bytes:
                     return
                 max_chunk_sizes = {
-                    m: max(block_shape[m][a], tensors[m].tagged_shape[a])
+                    m: max(block_shape[m][a], shapes[m][a])
                     for m in tensors
-                    if a in tensors[m].tagged_shape
+                    if a in shapes[m]
                 }
                 for m in tensors:
-                    if a not in tensors[m].dims:
+                    if a not in chunk_shape[m]:
                         continue
 
                     chunk_shape[m][a] = min(
