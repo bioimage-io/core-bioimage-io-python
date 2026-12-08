@@ -853,6 +853,7 @@ class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
             output=member_id,
             mean=Mean(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
             std=Std(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
+            eps=descr.kwargs.eps,
         )
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
