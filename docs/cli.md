@@ -9,6 +9,9 @@ bioimageio --help
 
 For concrete examples see [Get started](get-started.md).
 
+For commands that accept a description source, `--sha256 <digest>` supplies the
+expected SHA-256 checksum of the source bioimageio.yaml file (allowing to cache it).
+
 ### Server devices
 
 The Gradio server selects devices automatically by default. To choose devices, use

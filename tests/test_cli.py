@@ -1,13 +1,16 @@
+import hashlib
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from pydantic import FilePath
 
 from bioimageio.spec import settings
+from tests.utils import model_sha256
 
 
 def test_server_cli_devices(monkeypatch: pytest.MonkeyPatch):
@@ -78,6 +81,151 @@ def run_subprocess(
     )
 
 
+def source_sha_args(source: str) -> list[str]:
+    sha: str | None = model_sha256(source)
+    if sha is None and (path := Path(source)).is_file():
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    return ["--sha256", str(sha)] if sha is not None else []
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["validate-format", "update-format", "update-hashes"],
+)
+def test_cli_source_sha256(
+    command: str,
+    unet2d_nuclei_broad_model_old: str,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("BIOIMAGEIO_COLLECTION_HTTP_PATTERN", "[]")
+    source = unet2d_nuclei_broad_model_old
+    extra_args = ["--no-perform-io-checks"] if command == "validate-format" else []
+    valid = run_subprocess(
+        ["bioimageio", command, source, *source_sha_args(source), *extra_args]
+    )
+    assert valid.returncode == 0, valid.stdout
+
+    invalid = run_subprocess(["bioimageio", command, source, "--sha256", "0" * 64])
+    assert invalid.returncode != 0
+    assert "sha256" in invalid.stdout.lower(), invalid.stdout
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["ValidateFormatCmd", "TestCmd", "PackageCmd", "PredictCmd", "AddWeightsCmd"],
+)
+def test_cli_source_sha256_forwarded(
+    command: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    from bioimageio.core import cli
+    from bioimageio.spec.common import Sha256
+
+    load = Mock()
+    monkeypatch.setattr(cli, "load_description", load)
+    source = tmp_path / "model.yaml"
+    source.touch()
+    options: dict[str, Any] = {"source": str(source), "sha256": "a" * 64}
+    if command == "PackageCmd":
+        options["path"] = Path("output.zip")
+    elif command == "AddWeightsCmd":
+        options["output"] = Path("output.zip")
+
+    cmd = getattr(cli, command)(**options)
+    _ = cmd.descr
+    assert load.call_args.args == (source,)
+    assert load.call_args.kwargs["sha256"] == Sha256("a" * 64)
+
+
+def test_cli_source_sha256_collection_id(monkeypatch: pytest.MonkeyPatch):
+    from bioimageio.core import cli
+    from bioimageio.spec.common import Sha256
+
+    url = "https://example.org/model.yaml"
+    monkeypatch.setattr(
+        cli, "lookup_from_index", Mock(return_value=(url, {"sha256": Sha256("b" * 64)}))
+    )
+    load = Mock()
+    monkeypatch.setattr(cli, "load_description", load)
+    cmd = cli.ValidateFormatCmd.model_validate(
+        {"source": "example-model", "sha256": "a" * 64, "perform-io-checks": False}
+    )
+    _ = cmd.descr
+    assert str(load.call_args.args[0]) == url
+    assert load.call_args.kwargs["sha256"] == Sha256("a" * 64)
+
+
+def test_cli_source_sha256_collection_id_rejects_mismatch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    from genericache import DigestMismatch
+
+    from bioimageio.core import cli
+    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal._settings import Settings
+
+    monkeypatch.setattr(
+        cli,
+        "lookup_from_index",
+        Mock(return_value=("https://example.org/model.yaml", {})),
+    )
+    monkeypatch.setattr(io, "settings", Settings(cache_path=tmp_path))
+    monkeypatch.setattr(io, "_fetch_url", Mock(return_value=iter([b"model"])))
+    cmd = cli.ValidateFormatCmd.model_validate(
+        {"source": "example-model", "sha256": "a" * 64, "perform-io-checks": False}
+    )
+    with pytest.raises(DigestMismatch):
+        _ = cmd.descr
+
+
+def test_cli_source_sha256_uses_remote_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    from bioimageio.core import cli
+    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal._settings import Settings
+
+    content = b"type: model\nformat_version: 0.5.0\n"
+    fetch = Mock(return_value=iter([content]))
+    monkeypatch.setattr(io, "settings", Settings(cache_path=tmp_path))
+    monkeypatch.setattr(io, "_fetch_url", fetch)
+    options = {
+        "source": "https://example.org/model.yaml",
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "perform-io-checks": False,
+    }
+    for _ in range(2):
+        _ = cli.ValidateFormatCmd.model_validate(options).descr
+
+    fetch.assert_called_once()
+
+
+@pytest.mark.parametrize("command", ["UpdateFormatCmd", "UpdateHashesCmd"])
+def test_cli_update_sha256_preserves_output(
+    command: str, unet2d_nuclei_broad_model_old: str
+):
+    from bioimageio.core import cli
+    from bioimageio.spec import dump_description
+
+    source = unet2d_nuclei_broad_model_old
+    sha = source_sha_args(source)[1]
+    cmd = getattr(cli, command)
+    original = cmd(source=source).updated
+    checked = cmd(source=source, sha256=sha).updated
+    assert dump_description(checked) == dump_description(original)
+    assert checked.root == original.root
+
+
+def test_cli_predict_example_sha256(unet2d_nuclei_broad_model: str, tmp_path: Path):
+    source = unet2d_nuclei_broad_model
+    result = run_subprocess(
+        ["bioimageio", "predict", source, "--example", *source_sha_args(source)],
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stdout
+    assert result.stdout.count("--sha256=") >= 2, result.stdout
+
+
 @pytest.mark.parametrize(
     "args",
     [
@@ -125,6 +273,10 @@ def test_cli(
         )
         for arg in args
     ]
+    for source in (unet2d_nuclei_broad_model, unet2d_nuclei_broad_model_old):
+        if source in resolved_args:
+            resolved_args.extend(source_sha_args(source))
+
     ret = run_subprocess(["bioimageio", *resolved_args])
     assert ret.returncode == 0, ret.stdout
 
@@ -228,6 +380,7 @@ def test_cli_fails(args: list[str], stardist_wrong_shape: FilePath):
         str(stardist_wrong_shape) if arg == "stardist_wrong_shape" else arg
         for arg in args
     ]
+    resolved_args.extend(source_sha_args(str(stardist_wrong_shape)))
     ret = run_subprocess(["bioimageio", *resolved_args])
     assert ret.returncode == 1, ret.stdout
 
@@ -236,7 +389,6 @@ def _test_cli_predict_single(
     model_source: str, tmp_path: Path, extra_cmd_args: Sequence[str] = ()
 ):
     from bioimageio.spec import load_model_description
-    from tests.utils import model_sha256
 
     model = load_model_description(
         model_source, format_version="latest", sha256=model_sha256(model_source)
@@ -245,15 +397,19 @@ def _test_cli_predict_single(
     in_path = tmp_path / "in.npy"
     _ = in_path.write_bytes(model.inputs[0].test_tensor.get_reader().read())
     out_path = tmp_path / "out.npy"
-    cmd = [
-        "bioimageio",
-        "predict",
-        str(model_source),
-        "--inputs",
-        str(in_path),
-        "--outputs",
-        str(out_path),
-    ] + list(extra_cmd_args)
+    cmd = (
+        [
+            "bioimageio",
+            "predict",
+            str(model_source),
+            "--inputs",
+            str(in_path),
+            "--outputs",
+            str(out_path),
+        ]
+        + source_sha_args(model_source)
+        + list(extra_cmd_args)
+    )
     ret = run_subprocess(cmd)
     assert ret.returncode == 0, ret.stdout
     assert out_path.exists()
@@ -298,14 +454,18 @@ def _test_cli_predict_multiple(
         inputs.extend(["--inputs", str(input_path)])
         expected_outputs.append(out_folder / out_file_pattern.format(sample_id=i))
 
-    cmd = [
-        "bioimageio",
-        "predict",
-        model_source,
-        *inputs,
-        "--outputs",
-        str(out_folder / out_file_pattern),
-    ] + list(extra_cmd_args)
+    cmd = (
+        [
+            "bioimageio",
+            "predict",
+            model_source,
+            *inputs,
+            "--outputs",
+            str(out_folder / out_file_pattern),
+        ]
+        + source_sha_args(model_source)
+        + list(extra_cmd_args)
+    )
     ret = run_subprocess(cmd)
     assert ret.returncode == 0, ret.stdout
 
