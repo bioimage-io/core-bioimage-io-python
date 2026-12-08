@@ -5,7 +5,7 @@
   otherwise estimated as the mean of sample MADs). Like other statistics, they can be precomputed
   and passed in (e.g. computed on a center region), see `fixed_dataset_statistics` of `create_prediction_pipeline`.
 - add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
-- bump spec to 0.5.16.0
+- bump spec to 0.5.17.0
 - support `blockwise` flag of custom processing: `blockwise: false` creates a `CustomProcessingSamplewise` operator
   that is applied to the whole sample (e.g. after output blocks are assembled).
 - rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`

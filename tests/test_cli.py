@@ -111,21 +111,20 @@ def test_cli_source_sha256(
     assert "sha256" in invalid.stdout.lower(), invalid.stdout
 
 
+@pytest.mark.parametrize("source", ["model.yaml", "example-model"])
 @pytest.mark.parametrize(
     "command",
     ["ValidateFormatCmd", "TestCmd", "PackageCmd", "PredictCmd", "AddWeightsCmd"],
 )
 def test_cli_source_sha256_forwarded(
-    command: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    command: str, source: str, monkeypatch: pytest.MonkeyPatch
 ):
     from bioimageio.core import cli
     from bioimageio.spec.common import Sha256
 
     load = Mock()
     monkeypatch.setattr(cli, "load_description", load)
-    source = tmp_path / "model.yaml"
-    source.touch()
-    options: dict[str, Any] = {"source": str(source), "sha256": "a" * 64}
+    options: dict[str, Any] = {"source": source, "sha256": "a" * 64}
     if command == "PackageCmd":
         options["path"] = Path("output.zip")
     elif command == "AddWeightsCmd":
@@ -137,45 +136,36 @@ def test_cli_source_sha256_forwarded(
     assert load.call_args.kwargs["sha256"] == Sha256("a" * 64)
 
 
-def test_cli_source_sha256_collection_id(monkeypatch: pytest.MonkeyPatch):
-    from bioimageio.core import cli
-    from bioimageio.spec.common import Sha256
-
-    url = "https://example.org/model.yaml"
-    monkeypatch.setattr(
-        cli, "lookup_from_index", Mock(return_value=(url, {"sha256": Sha256("b" * 64)}))
-    )
-    load = Mock()
-    monkeypatch.setattr(cli, "load_description", load)
-    cmd = cli.ValidateFormatCmd.model_validate(
-        {"source": "example-model", "sha256": "a" * 64, "perform-io-checks": False}
-    )
-    _ = cmd.descr
-    assert str(load.call_args.args[0]) == url
-    assert load.call_args.kwargs["sha256"] == Sha256("a" * 64)
-
-
 def test_cli_source_sha256_collection_id_rejects_mismatch(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     from genericache import DigestMismatch
 
     from bioimageio.core import cli
-    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal import io, io_utils
     from bioimageio.spec._internal._settings import Settings
 
     monkeypatch.setattr(
-        cli,
-        "lookup_from_index",
-        Mock(return_value=("https://example.org/model.yaml", {})),
+        io_utils.settings,
+        "collection_http_pattern",
+        ("https://example.org/{bioimageio_id}/bioimageio.yaml",),
     )
     monkeypatch.setattr(io, "settings", Settings(cache_path=tmp_path))
-    monkeypatch.setattr(io, "_fetch_url", Mock(return_value=iter([b"model"])))
+
+    def fetch_model(*args: Any, **kwargs: Any):
+        return iter([b"model"])
+
+    fetch = Mock(side_effect=fetch_model)
+    monkeypatch.setattr(io, "_fetch_url", fetch)
     cmd = cli.ValidateFormatCmd.model_validate(
         {"source": "example-model", "sha256": "a" * 64, "perform-io-checks": False}
     )
     with pytest.raises(DigestMismatch):
         _ = cmd.descr
+
+    assert str(fetch.call_args.args[0]) == (
+        "https://example.org/example-model/bioimageio.yaml"
+    )
 
 
 def test_cli_source_sha256_uses_remote_cache(
