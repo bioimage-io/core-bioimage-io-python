@@ -445,7 +445,7 @@ def get_input_halo(
                 f"{input_halo_right} not int"
             )
 
-            input_halo.setdefault(s.tensor_id, {})[a] = Halo(
+            input_halo.setdefault(s.tensor_id, {})[s.axis_id] = Halo(
                 int(input_halo_left), int(input_halo_right)
             )
 
