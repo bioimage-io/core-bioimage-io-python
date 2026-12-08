@@ -91,7 +91,7 @@ def test_prediction_pipeline_torchscript(any_torchscript_model: Path):
     _test_prediction_pipeline(any_torchscript_model, "torchscript")
 
 
-def test_prediction_pipeline_onnx(any_onnx_model: Path):
+def test_prediction_pipeline_onnx(any_onnx_model: Path, use_cpu_onnx_provider: None):
     _test_prediction_pipeline(any_onnx_model, "onnx")
 
 
