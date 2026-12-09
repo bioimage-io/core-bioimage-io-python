@@ -4,6 +4,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -21,9 +22,202 @@ from stardist.models import Config2D, Config3D, StarDist2D, StarDist3D  # pyrigh
 
 from bioimageio.core import create_model_adapter, create_prediction_pipeline
 from bioimageio.core.digest_spec import get_test_input_sample, get_test_output_sample
-from bioimageio.core.stardist_utils import export_bioimageio, import_bioimageio
+from bioimageio.core.stardist_utils import (
+    _prepare_test_input,  # pyright: ignore[reportPrivateUsage]
+    export_bioimageio,
+    import_bioimageio,
+)
 from bioimageio.spec import load_model_description
-from bioimageio.spec.model.v0_5 import ModelDescr
+from bioimageio.spec.model import v0_4
+from bioimageio.spec.model.v0_5 import AxisId, Config, FileDescr, ModelDescr
+
+
+@pytest.fixture(scope="module")
+def small_stardist_2d(tmp_path_factory: pytest.TempPathFactory) -> StarDist2D:
+    return StarDist2D(
+        Config2D(unet_n_depth=1, unet_n_filter_base=4, n_rays=8),
+        name="small-stardist",
+        basedir=str(tmp_path_factory.mktemp("stardist")),
+    )
+
+
+def test_prepare_test_input_pads_crops_and_reorders_axes():
+    image = np.arange(19 * 3, dtype=np.float32).reshape(1, 19, 3)
+    minimum = {AxisId("y"): 4, AxisId("x"): 4, AxisId("channel"): 1}
+    step = {AxisId("y"): 2, AxisId("x"): 2, AxisId("channel"): 1}
+
+    with pytest.warns(UserWarning) as recorded:
+        prepared, axes, tensor = _prepare_test_input(image, "XY", "YXC", minimum, step)
+
+    assert [str(w.message).split()[0] for w in recorded] == ["padding", "cropping"]
+    expected: NDArray[np.float32] = image[0, :16, :][:, [0, 1, 2, 1]]
+    assert axes == "cxy"
+    np.testing.assert_array_equal(prepared, expected[np.newaxis])
+    assert tensor.dims == ("batch", "y", "x", "channel")
+    np.testing.assert_array_equal(
+        tensor.to_numpy(), np.expand_dims(np.transpose(expected), (0, -1))
+    )
+
+
+def test_prepare_test_input_preserves_explicit_batch_axis():
+    image = np.arange(24, dtype=np.float32).reshape(1, 4, 6)
+    minimum = {AxisId("batch"): 1, AxisId("y"): 4, AxisId("x"): 4}
+    step = {AxisId("batch"): 1, AxisId("y"): 2, AxisId("x"): 2}
+
+    prepared, axes, tensor = _prepare_test_input(image, "BYX", "BYX", minimum, step)
+
+    assert axes == "byx"
+    assert tensor.dims == ("batch", "y", "x")
+    np.testing.assert_array_equal(prepared, image)
+    np.testing.assert_array_equal(tensor.to_numpy(), image)
+
+
+@pytest.mark.parametrize(
+    ("axes", "match"),
+    [("Y", "does not match test_input.ndim"), ("YXZ", "axes not in model.config.axes")],
+    ids=["wrong-rank", "extra-axis"],
+)
+def test_prepare_test_input_rejects_invalid_axes(axes: str, match: str):
+    with pytest.raises(ValueError, match=match):
+        _ = _prepare_test_input(np.zeros((2, 3, 4)), axes, "YXC", {}, {})
+
+
+@pytest.mark.parametrize(
+    ("filename", "options", "error", "match"),
+    [
+        ("model.zip", {"min_percentile": 100}, ValueError, "invalid percentile values"),
+        ("model.tar", {}, ValueError, "outpath has to be a folder or zip file"),
+        (
+            "model.zip",
+            {"test_input": np.zeros((2, 8, 8)), "test_input_axes": "BYX"},
+            ValueError,
+            "singleton sample",
+        ),
+        (
+            "model.zip",
+            {"test_input": np.zeros((8, 8, 2)), "test_input_axes": "YXC"},
+            ValueError,
+            "test_input has 2 channels",
+        ),
+        (
+            "model.zip",
+            {"input_channel_names": ()},
+            ValueError,
+            "input_channel_names has length 0",
+        ),
+        (
+            "model.zip",
+            {"overlap_label": -1},
+            NotImplementedError,
+            "Overlap label for 2D",
+        ),
+    ],
+    ids=[
+        "percentiles",
+        "suffix",
+        "batch",
+        "channels",
+        "channel-names",
+        "overlap-label",
+    ],
+)
+def test_export_rejects_invalid_arguments(
+    tmp_path: Path,
+    small_stardist_2d: StarDist2D,
+    filename: str,
+    options: dict[str, Any],
+    error: type[Exception],
+    match: str,
+):
+    outpath = tmp_path / filename
+    kwargs: dict[str, Any] = {
+        "test_input": np.zeros((8, 8)),
+        "test_input_axes": "YX",
+        **options,
+    }
+    with pytest.raises(error, match=match):
+        _ = export_bioimageio(small_stardist_2d, outpath, **kwargs)
+
+    assert not outpath.exists()
+
+
+def test_import_legacy_attachments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, small_stardist_2d: StarDist2D
+):
+    weights = tmp_path / "original.h5"
+    network = small_stardist_2d.keras_model
+    assert isinstance(network, Model)
+    network.save_weights(str(weights))
+    thresholds = {"prob": 0.62, "nms": 0.3}
+    description = v0_4.ModelDescr.model_construct(
+        config={
+            "stardist": {
+                "config": vars(small_stardist_2d.config),
+                "thresholds": thresholds,
+                "weights": weights.name,
+            }
+        },
+        attachments=v0_4.AttachmentsDescr.model_construct(
+            files=[tmp_path / "unrelated.txt", weights]
+        ),
+    )
+    monkeypatch.setattr(
+        "bioimageio.spec.load_model_description", Mock(return_value=description)
+    )
+
+    outpath = tmp_path / "nested" / "imported"
+    imported = import_bioimageio(tmp_path / "rdf.yaml", outpath)
+
+    assert isinstance(imported, StarDist2D)
+    assert imported.thresholds._asdict() == thresholds
+    assert (outpath / "weights_bioimageio.h5").read_bytes() == weights.read_bytes()
+    assert isinstance(imported.keras_model, Model)
+    original_weights = cast(list[NDArray[Any]], network.get_weights())
+    restored_weights = cast(list[NDArray[Any]], imported.keras_model.get_weights())
+    for original, restored in zip(original_weights, restored_weights, strict=True):
+        np.testing.assert_array_equal(original, restored)
+
+
+def test_import_rejects_existing_output(tmp_path: Path):
+    outpath = tmp_path / "existing"
+    outpath.mkdir()
+    with pytest.raises(FileExistsError, match="already exists"):
+        _ = import_bioimageio(tmp_path / "rdf.yaml", outpath)
+
+
+@pytest.mark.parametrize(
+    ("config", "error", "match"),
+    [
+        (Config(), RuntimeError, "no stardist config found"),
+        (
+            Config(stardist={"config": {}, "thresholds": {}, "weights": "original.h5"}),
+            FileNotFoundError,
+            r"couldn't find weights file 'original\.h5'",
+        ),
+    ],
+    ids=["missing-config", "missing-weights"],
+)
+def test_import_rejects_incomplete_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    config: Config,
+    error: type[Exception],
+    match: str,
+):
+    unrelated = tmp_path / "unrelated.h5"
+    _ = unrelated.write_bytes(b"unrelated weights")
+    description = ModelDescr.model_construct(
+        config=config, attachments=[FileDescr(source=unrelated)]
+    )
+    monkeypatch.setattr(
+        "bioimageio.spec.load_model_description", Mock(return_value=description)
+    )
+
+    outpath = tmp_path / "imported"
+    with pytest.raises(error, match=match):
+        _ = import_bioimageio(tmp_path / "rdf.yaml", outpath)
+
+    assert not outpath.exists()
 
 
 def _test_pretrained(

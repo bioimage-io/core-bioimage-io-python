@@ -145,12 +145,14 @@ def test_cli_source_sha256_collection_id_rejects_mismatch(
     from bioimageio.spec._internal import io, io_utils
     from bioimageio.spec._internal._settings import Settings
 
-    monkeypatch.setattr(
-        io_utils.settings,  # pyright: ignore[reportPrivateImportUsage]
-        "collection_http_pattern",
-        ("https://example.org/{bioimageio_id}/bioimageio.yaml",),
+    settings = Settings(
+        cache_path=tmp_path,
+        collection_http_pattern=(
+            "https://example.org/{bioimageio_id}/bioimageio.yaml",
+        ),
     )
-    monkeypatch.setattr(io, "settings", Settings(cache_path=tmp_path))
+    monkeypatch.setattr(io_utils, "settings", settings)
+    monkeypatch.setattr(io, "settings", settings)
 
     def fetch_model(*args: Any, **kwargs: Any):
         return iter([b"model"])
