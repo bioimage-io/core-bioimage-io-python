@@ -1,6 +1,5 @@
 import os
 from collections.abc import Iterable, Mapping
-from itertools import chain
 from pathlib import Path
 
 import pytest
@@ -101,8 +100,6 @@ def test_rdf(
     key: str,
 ):
     from bioimageio.core import load_description, load_description_and_test
-    from bioimageio.spec import get_conda_env
-    from bioimageio.spec.model import ModelDescr
 
     descr = load_description(
         descr_url, sha256=sha, format_version="latest", perform_io_checks=True
@@ -110,39 +107,6 @@ def test_rdf(
     assert not isinstance(descr, InvalidDescr), descr.validation_summary.display() or [
         e.msg for e in descr.validation_summary.errors
     ]
-
-    if (
-        isinstance(descr, ModelDescr)
-        and descr.weights.pytorch_state_dict is not None
-        and descr.weights.pytorch_state_dict.dependencies is not None
-    ):
-        conda_env = get_conda_env(entry=descr.weights.pytorch_state_dict)
-
-        def depends_on(dep: str) -> bool:
-            return any(
-                chain(
-                    (d.startswith(dep) for d in conda_env.get_pip_deps()),
-                    (
-                        cd.startswith(dep)
-                        for cd in conda_env.dependencies
-                        if isinstance(cd, str)
-                    ),
-                )
-            )
-
-        if depends_on("micro_sam"):
-            pytest.importorskip("micro_sam")
-
-        for skip_if_depends_on in (
-            "biapy",
-            "git+https://github.com/CAREamics/careamics.git",  # TODO: include tests depending on careamics
-            "careamics",  # TODO: include tests depending on careamics
-            "inferno",
-            "plantseg",
-        ):
-            if depends_on(skip_if_depends_on):
-                pytest.skip(f"requires {skip_if_depends_on}")
-
     descr = load_description_and_test(
         descr,
         format_version="latest",
