@@ -99,6 +99,51 @@ def test_single_block_respects_maximum():
     )
 
 
+def test_apply_blockwise_pairs_image_and_box_prompts_by_batch():
+    import dask.array as da
+    from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
+
+    # Match the diplomatic-bug input layouts and its data-dependent mask axis.
+    batch, channel, y, x, objects = map(
+        AxisId, ("batch", "channel", "y", "x", "object")
+    )
+    image, prompts, masks = map(MemberId, ("image", "box_prompts", "masks"))
+    image_data = np.arange(24).reshape(2, 3, 2, 2)
+    prompt_data = np.array([0, 100]).reshape(2, 1, 1)
+    inputs = {
+        image: Tensor(image_data, [batch, channel, y, x]),
+        prompts: Tensor(prompt_data, [batch, objects, channel]),
+    }
+
+    def predict_masks(blocks: PerMember[Tensor]) -> PerMember[Tensor]:
+        pixels = blocks[image].to_numpy()[:, None, :1]
+        offsets = blocks[prompts].to_numpy()[:, :, :, None, None]
+        prediction = da.from_delayed(
+            delayed(np.add)(pixels, offsets),
+            shape=(1, np.nan, 1, 2, 2),
+            dtype=image_data.dtype,
+        )
+        return {masks: Tensor(prediction, [batch, objects, channel, y, x])}
+
+    outputs = apply_blockwise(
+        predict_masks,
+        inputs,
+        block_shape={m: {batch: 1} for m in inputs},
+        chunk_shape={m: t.tagged_shape for m, t in inputs.items()},
+        pad_mode="edge",
+        input_halo={},
+        output_halo={},
+        get_output_shape=lambda shapes: {
+            masks: {**shapes[image], objects: -1, channel: 1}
+        },
+    )
+
+    np.testing.assert_array_equal(
+        outputs[masks].to_numpy(),
+        image_data[:, None, :1] + prompt_data[..., None, None],
+    )
+
+
 @pytest.mark.parametrize("scale", [1, 2])
 @pytest.mark.parametrize("pad_boundary", ["allow", True, False])
 def test_padding_with_multiple_chunks_and_scaled_output(

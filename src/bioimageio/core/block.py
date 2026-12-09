@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import partial
@@ -432,14 +432,13 @@ class NestedListWithNamedDims(Generic[_GridItem]):
 
 
 BlockArray = Annotated[NDArray[np.object_], "NDArray[Block]"]
-"""An n-dimensional object array of tensor `Block`s.
+"""An n-dimensional array of `Block`s, with singleton dimensions for broadcasting."""
 
-Unlike `NestedListWithNamedDims`, its Block elements have the same dimensionality as the overall array.
 
-I.e. all array dimensions are explicitly present in the `Block` objects, even if they have length 1.
-This is in contrast to a `NestedListWithNamedDims[Blocks]`, where each block has the same dimensions,
-but the nested list structure may skip singleton dimensions and add additional dimensions.
-"""
+def _get_block_grid_dims(
+    member_dims: Iterable[tuple[AxisId, ...]],
+) -> tuple[AxisId, ...]:
+    return tuple(dict.fromkeys(axis for dims in member_dims for axis in dims))
 
 
 def split_tensor_into_blocks(
@@ -616,7 +615,7 @@ def split_multiple_tensors_into_blocks(
             To allow for variable block sizes along a given axis, the block size can be specified as an `AxisSize` with a `min` `max` and `step` value.
             Any such parameterized axis may result in blocks overlapping along that axis, if the tensor shape does not divide by the maximum block size with a valid remainder.
         halo: the halo around each block per sample member, omitted axes are treated as having a halo of 0.
-        broadcast: whether to allow broadcasting the resulting tensor blocks to each other, e.g. if one tensor does not have a dimension along which another is blocked up.
+        broadcast: whether to align and broadcast block grids by axis ID, e.g. if one tensor does not have a dimension along which another is blocked up.
         pad_mode: the padding mode (optionally per sample member) to use when the halo extends beyond the tensor boundary.
         pad_boundary:
             True: pad boundary halos, possibly more to make a single block valid;
@@ -661,19 +660,21 @@ def split_multiple_tensors_into_blocks(
         )
 
     assert len(blocks) > 0, blocks
-    unique_block_ndims = {b.shape for b in blocks.values()}
+    if broadcast:
+        grid_dims = _get_block_grid_dims(tensors[m].dims for m in blocks)
+        aligned_blocks: list[BlockArray] = []
+        for m, grid in blocks.items():
+            dims = tensors[m].dims
+            order = tuple(dims.index(axis) for axis in grid_dims if axis in dims)
+            missing = tuple(i for i, axis in enumerate(grid_dims) if axis not in dims)
+            ordered_grid = np.transpose(grid, order)
+            aligned_blocks.append(np.expand_dims(ordered_grid, axis=missing))
 
-    if len(unique_block_ndims) != 1:
-        if not broadcast:
-            raise ValueError(
-                f"Mismatch for block layout across members: { {t: b.shape for t, b in blocks.items()} }. Set `broadcast` to True if this is expected."
-            )
+        return dict(zip(blocks, np.broadcast_arrays(*aligned_blocks)))
 
-        blocks = dict(zip(blocks.keys(), np.broadcast_arrays(*blocks.values())))
-        block_locs = {m: b.shape for m, b in blocks.items()}
-        unique_block_locs = set(block_locs.values())
-        assert len(unique_block_locs) == 1, (
-            f"Mismatch for total number of blocks (after braodcasting?!): {block_locs}"
+    if len({b.shape for b in blocks.values()}) != 1:
+        raise ValueError(
+            f"Mismatch for block layout across members: { {t: b.shape for t, b in blocks.items()} }. Set `broadcast` to True if this is expected."
         )
 
     return blocks
@@ -988,8 +989,9 @@ def apply_to_blocks(
         raise ValueError(f"Input block grids do not match: {block_ndims}")
 
     block_grid_shape = next(iter(block_ndims.values()))
-    first_block = cast(Sequence[Block], next(iter(blocks.values())).flat)[0]
-    block_grid_dims = first_block.dims
+    block_grid_dims = _get_block_grid_dims(
+        cast(Block, grid.flat[0]).dims for grid in blocks.values()
+    )
 
     output_halo = {
         m: {a: Halo.create(h) for a, h in h_per_a.items()}
