@@ -146,7 +146,7 @@ def test_cli_source_sha256_collection_id_rejects_mismatch(
     from bioimageio.spec._internal._settings import Settings
 
     monkeypatch.setattr(
-        io_utils.settings,
+        io_utils.settings,  # pyright: ignore[reportPrivateImportUsage]
         "collection_http_pattern",
         ("https://example.org/{bioimageio_id}/bioimageio.yaml",),
     )

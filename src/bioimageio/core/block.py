@@ -9,6 +9,7 @@ from math import ceil, floor, isnan, prod
 from types import MappingProxyType
 from typing import (
     Annotated,
+    Any,
     Generic,
     Literal,
     TypeVar,
@@ -966,7 +967,7 @@ def _concatenate_sequential(arrays: Sequence[Array], axis: int) -> Array:
             da.Array, da.concatenate(arrays, axis, allow_unknown_chunksizes=True)
         )
     else:
-        return np.concatenate(arrays, axis)
+        return np.concatenate(cast(Sequence[NDArray[Any]], arrays), axis)
 
 
 def apply_to_blocks(
