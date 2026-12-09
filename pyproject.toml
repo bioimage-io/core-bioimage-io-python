@@ -71,7 +71,7 @@ dev = [
     "jupyter",
     "keras>=3.0,<4",
     "matplotlib",
-    "micro-sam",
+    'micro-sam;python_version>="3.11"',
     "monai",                                                           # for model testing
     "numpy",
     "packaging>=17.0",

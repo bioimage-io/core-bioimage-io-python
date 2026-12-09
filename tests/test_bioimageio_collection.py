@@ -1,4 +1,5 @@
 import os
+import sys
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
@@ -29,13 +30,6 @@ TEST_RDF_SOURCES: Mapping[str, tuple[HttpUrl, Sha256]] = {
         ),
         Sha256("10fdcca4a8394d50787c4747da9a035d8367e8e72196b68415b27060be699feb"),
     ),
-    # Multiple outputs, an optional input, and data-dependent output axes.
-    "diplomatic-bug": (
-        HttpUrl(
-            "https://hypha.aicell.io/bioimage-io/artifacts/diplomatic-bug/files/rdf.yaml?version=v3"
-        ),
-        Sha256("4501e9b7931a69fe734f21fb9bd5f8b92b60b495e61a83d78b960414bcd4bb58"),
-    ),
     # Multiple required inputs and 3D output.
     "gorgeous-eagle": (
         HttpUrl(
@@ -51,6 +45,14 @@ TEST_RDF_SOURCES: Mapping[str, tuple[HttpUrl, Sha256]] = {
         Sha256("a425aa3f1229363a008260c4bb5149608b597e0f1b90daa5278e0a8583f6a390"),
     ),
 }
+if sys.version_info >= (3, 11):
+    # Multiple outputs, an optional input, and data-dependent output axes.
+    TEST_RDF_SOURCES["diplomatic-bug"] = (
+        HttpUrl(
+            "https://hypha.aicell.io/bioimage-io/artifacts/diplomatic-bug/files/rdf.yaml?version=v3"
+        ),
+        Sha256("4501e9b7931a69fe734f21fb9bd5f8b92b60b495e61a83d78b960414bcd4bb58"),
+    )
 
 
 def yield_bioimageio_yaml_urls() -> Iterable[ParameterSet]:
