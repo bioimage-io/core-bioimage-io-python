@@ -463,8 +463,7 @@ class PredictCmd(CmdBase, WithSource):
 
     Example inputs to process sample 'a' and 'b'
     for a model expecting a 'raw' and a 'mask' input tensor:
-    --inputs="[[\\"a_raw.tif\\",\\"a_mask.tif\\"],[\\"b_raw.tif\\",\\"b_mask.tif\\"]]"
-    (Note that JSON double quotes need to be escaped.)
+    `--inputs '[["a_raw.tif", "a_mask.tif"], ["b_raw.tif", "b_mask.tif"]]'`
 
     Alternatively a `bioimageio-cli.yaml` (or `bioimageio-cli.json`) file
     may provide the arguments, e.g.:
@@ -476,7 +475,7 @@ class PredictCmd(CmdBase, WithSource):
     ```
 
     `.npy` and any file extension supported by imageio are supported.
-     Aavailable formats are listed at
+    Available formats are listed at
     https://imageio.readthedocs.io/en/stable/formats/index.html#all-formats.
     Some formats have additional dependencies.
 
@@ -503,7 +502,7 @@ class PredictCmd(CmdBase, WithSource):
     """Process inputs blockwise
 
     - If an integer is given, it is used as the blocksize parameter 'n' for blockwise processing.
-    The blockize parameter determines the block size along axes with parameterized input size
+    The block size parameter determines the block size along axes with parameterized input size
     by adding n*step_size to the minimum valid input size.
     - If `True`, the blocksize parameter is set to 10.
     - If `False`, inputs are processed as a whole without blocking.
@@ -1062,7 +1061,7 @@ class Bioimageio(
     predict_block_artifacts: CliSubCommand[PredictBlockArtifactsCmd] = Field(
         alias="predict-block-artifacts"
     )
-    """Save the difference between predicting blowise and whole sample to check for block artifacts."""
+    """Compare blockwise and whole-sample predictions to check for block artifacts."""
 
     update_format: CliSubCommand[UpdateFormatCmd] = Field(alias="update-format")
     """Update the metadata format"""

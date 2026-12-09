@@ -136,7 +136,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             The sample's tensor shapes have to match the model's input tensor description.
-            If that is not the case, consider `predict_sample_with_blocking`
+            If that is not the case, consider `predict_with_blocking`.
 
         Args:
             sample: input sample
@@ -177,7 +177,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             The sample's tensor shapes have to match the model's input tensor description.
-            If that is not the case, consider `predict_sample_with_blocking`
+            If that is not the case, consider `predict_with_blocking`.
 
         Args:
             sample: input sample
@@ -293,7 +293,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             - `input_block_shape` is expected to be a valid input shape for the model.
-            - Use `predict_sample_with_blocking` if you want to control block sizes via generic block size parameters rather than fixed block shapes.
+            - Use `predict_with_blocking` to control block sizes using block size parameters.
 
         Args:
             sample: The sample to predict on.
@@ -567,8 +567,7 @@ class PredictionPipeline(_PredictionPipelineBase):
 
         Note:
             - `input_block_shape` is expected to be a valid input shape for the model.
-            - Use `predict_sample_with_blocking` if you want to control block sizes via generic block size parameters
-              rather than fixed block shapes.
+            - Use `predict_with_blocking` to control block sizes using block size parameters.
             - Postprocessing may only be complete for the final sample (if samplewise postprocessing steps are included
               in the pipeline), intermediate samples may have some (blockwise applicable) postprocessing steps applied.
 
@@ -760,8 +759,7 @@ def create_prediction_pipeline(
         weight_format: deprecated in favor of **weights_format**
         weights_format: (optional) Use a specific **weights_format** rather than
             choosing one automatically.
-            A corresponding `bioimageio.core.model_adapters.ModelAdapter` will be
-            created to run inference with the **bioimageio_model**.
+            The pipeline uses the backend for the selected weight format.
         dataset_for_initial_statistics: (optional) If preprocessing steps require input
             dataset statistics, **dataset_for_initial_statistics** allows you to
             specify a dataset from which these statistics are computed. Required when
@@ -773,7 +771,7 @@ def create_prediction_pipeline(
             explicitly allows starting without initial dataset statistics.
         fixed_dataset_statistics: (optional) Precomputed dataset (and optionally sample) statistics.
             Any included sample statistics will not be calculated on the fly and it is the callers
-            responsibility to use samples with the corresponding statistics availble in `sample.stat`.
+            responsibility to use samples with the corresponding statistics available in `sample.stat`.
         model_adapter: (optional) Allows you to use a custom **model_adapter** instead
             of creating one according to the present/selected **weights_format**.
         ns: deprecated in favor of **default_blocksize_parameter**
@@ -899,7 +897,7 @@ def create_remote_prediction_pipeline(
         server_type: The type of the remote server to connect to. Currently only "gradio" is supported.
         precomputed_statistics: Precomputed dataset (and optionally sample) statistics.
             Any included sample statistics will not be calculated on the fly and it is the callers
-            responsibility to use samples with the corresponding statistics availble in `sample.stat`.
+            responsibility to use samples with the corresponding statistics available in `sample.stat`.
         default_blocksize_parameter: Allows to control the default block size with a single parameter for blockwise predictions. (not all models support this)
         default_batch_size: Default batch size to use
     """

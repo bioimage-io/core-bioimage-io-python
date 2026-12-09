@@ -111,8 +111,8 @@ def load_tensor(
     Args:
         source: The source of the image data.
         axes: The (desired) axes of the image data.
-        io_lib: library to use for loading the image.
-        Defaults to trying various libraries depending on file extension.
+        io_lib: Library to use for loading the image.
+            By default, try available libraries based on the file extension.
 
     Returns:
         The loaded tensor.
@@ -134,8 +134,8 @@ def load_tensor_and_return_unstacked_dim_order(
     Args:
         source: The source of the image data.
         axes: The (desired) axes of the image data.
-        io_lib: library to use for loading the image.
-        Defaults to trying various libraries depending on file extension.
+        io_lib: Library to use for loading the image.
+            By default, try available libraries based on the file extension.
 
     Returns:
         A tuple of the loaded tensor and the unstacked dimension order if the initially loaded

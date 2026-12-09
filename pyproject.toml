@@ -35,7 +35,7 @@ bioimageio = "bioimageio.core.__main__:main"
 [project.urls]
 "Bug Reports" = "https://github.com/bioimage-io/core-bioimage-io-python/issues"
 Changelog = "https://github.com/bioimage-io/core-bioimage-io-python?tab=readme-ov-file#changelog"
-Documentation = "https://bioimage-io.github.io/core-bioimage-io-python/bioimageio/core.html"
+Documentation = "https://bioimage-io.github.io/core-bioimage-io-python/"
 Source = "https://github.com/bioimage-io/core-bioimage-io-python"
 
 [project.optional-dependencies]
@@ -73,6 +73,7 @@ dev = [
     "matplotlib",
     'micro-sam;python_version>="3.11"',
     "monai",                                                           # for model testing
+    "nbqa==1.9.1",
     "numpy",
     "packaging>=17.0",
     "pre-commit",

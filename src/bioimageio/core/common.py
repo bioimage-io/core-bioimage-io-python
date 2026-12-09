@@ -37,7 +37,8 @@ QuantileMethod: TypeAlias = Literal[
 See https://numpy.org/devdocs/reference/generated/numpy.quantile.html#numpy-quantile for details.
 
 Note:
-    Only relevant for `SampleQuantile` measures, as `DatasetQuantile` measures computed by [bioimageio.core.stat_calculators.][] are approximations (and use the "linear" method for each sample quantiles)
+    This choice applies to `SampleQuantile`. The [statistics calculators][bioimageio.core.stat_calculators]
+    approximate `DatasetQuantile` and use the `linear` method for each sample.
 
 !!! warning
     Limited choices to map more easily to bioimageio.spec descriptions.

@@ -458,7 +458,7 @@ def get_output_padding(
     """Map the padding of input tensors to the output tensors.
 
     An output axis is padded if its size references a padded input axis,
-    directly or through other output axes ([SizeReference][]).
+    directly or through other output axes via a [SizeReference][bioimageio.spec.model.v0_5.SizeReference].
     The padding is scaled by `input_axis.scale / output_axis.scale`
     and fractions are rounded up, so that any output entry derived from padding
     counts as padding.

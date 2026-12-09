@@ -45,7 +45,8 @@ Use the described resources in Python with <a href="https://bioimage-io.github.i
 ## Use of AI
 
 This project is AI assisted,
-see [aidecl.yaml](aidecl.yaml) (following [AI Declaration Format](https://ai-declaration.org/)) for details.
+see [aidecl.yaml](https://github.com/bioimage-io/core-bioimage-io-python/blob/main/aidecl.yaml)
+(following [AI Declaration Format](https://ai-declaration.org/)) for details.
 
 ## Set up Development Environment
 
@@ -54,18 +55,19 @@ To set up a development environment run the following commands:
 ```console
 conda create -n core python=$(grep -E '^requires-python' pyproject.toml | grep -oE '[0-9]+\.[0-9]+')
 conda activate core
-pip install -e .[dev,partners]
+pip install -e ".[dev,partners]"
 ```
 
 ### Joint development of bioimageio.spec and bioimageio.core
 
-Assuming [spec-bioimage-io](https://github.com/bioimage-io/spec-bioimage-io) is cloned to the parent folder
-a joint development environment can be created with the following commands:
+Clone [spec-bioimage-io](https://github.com/bioimage-io/spec-bioimage-io) next to this repository
+and check out a version that matches the `bioimageio.spec` requirement in `pyproject.toml`.
+Install both repositories in editable mode.
 
 ```console
 conda create -n core python=$(grep -E '^requires-python' pyproject.toml | grep -oE '[0-9]+\.[0-9]+')
 conda activate core
-pip install -e .[dev,partners] -e ../spec-bioimage-io[dev]
+pip install -e ".[dev,partners]" -e "../spec-bioimage-io[dev]"
 ```
 
 ## Logging level

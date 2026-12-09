@@ -10,11 +10,11 @@ If you do not install any additional deep learning (DL) libraries, you will only
 functionality, but model inference will be unavailable.
 To install additional deep learning libraries add `pytorch`, `onnxruntime`, `keras` or `tensorflow`.
 
-Deeplearning frameworks to consider installing alongside `bioimageio.core`:
+Deep learning frameworks to install alongside `bioimageio.core` include
 
-- [Pytorch/Torchscript](https://pytorch.org/get-started/locally/)
+- [PyTorch](https://pytorch.org/get-started/locally/), including TorchScript support
 - [TensorFlow](https://www.tensorflow.org/install)
-- [ONNXRuntime](https://onnxruntime.ai/docs/install/#python-installs)
+- [ONNX Runtime](https://onnxruntime.ai/docs/install/#python-installs)
 
 Example for installing bioimageio.core via conda with additional DL frameworks:
 

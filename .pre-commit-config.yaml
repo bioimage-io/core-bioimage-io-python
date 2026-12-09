@@ -21,4 +21,9 @@ repos:
         language: system
         always_run: false
         pass_filenames: true
-        files: ^.*\.(py|ipynb)$
+        files: \.py$
+      - id: pyright-notebook
+        name: pyright (notebooks)
+        entry: nbqa pyright --nbqa-dont-skip-bad-cells
+        language: system
+        files: \.ipynb$
