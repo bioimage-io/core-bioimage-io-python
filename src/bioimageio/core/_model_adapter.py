@@ -454,6 +454,8 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
                     "Got error during post-deletion cleanup on device {}: {}", device, e
                 )
 
+        # TODO: Investigate consolidating this collection with the per-device calls
+        # in PyTorch and TorchScript. Verify memory release and CUDA cache ordering.
         _ = gc.collect()  # deallocate memory
         super().unload()
 

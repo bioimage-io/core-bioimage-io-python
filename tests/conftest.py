@@ -4,13 +4,18 @@ import subprocess
 from itertools import chain
 from pathlib import Path
 
+import numpy as np
 from dotenv import load_dotenv
 from loguru import logger
-from pytest import FixtureRequest, MonkeyPatch, fixture
+from pytest import FixtureRequest, MonkeyPatch, TempPathFactory, fixture, importorskip
 
 from bioimageio.core import enable_determinism
 from bioimageio.spec import __version__ as bioimageio_spec_version
+from bioimageio.spec import load_model_description, save_bioimageio_package_as_folder
+from bioimageio.spec.model import v0_5
 from tests.utils import EXAMPLE_DESCRIPTIONS_URL
+
+collect_ignore = ["fixtures"]
 
 logger.enable("bioimageio")
 
@@ -32,6 +37,9 @@ try:
     import onnxruntime  # type: ignore
 except ImportError:
     onnxruntime = None
+else:
+    onnxruntime.disable_telemetry_events()
+
 skip_onnx = onnxruntime is None
 
 
@@ -59,6 +67,138 @@ except ImportError:
 skip_tensorflow = tensorflow is None
 
 logger.warning("testing with bioimageio.spec {}", bioimageio_spec_version)
+
+
+@fixture(scope="session")
+def tiny_conv_model(tmp_path_factory: TempPathFactory) -> str:
+    _ = importorskip("torch")
+    import torch
+
+    path = tmp_path_factory.mktemp("tiny-conv")
+    conv = torch.nn.Conv2d(1, 1, kernel_size=1).eval()
+    with torch.no_grad():
+        _ = conv.weight.fill_(2)
+        assert conv.bias is not None
+        _ = conv.bias.fill_(1)
+    data = np.arange(64, dtype=np.float32).reshape(1, 1, 8, 8)
+    np.save(path / "input.npy", data)
+    np.save(path / "output.npy", 2 * data + 1)
+    torch.save(conv.state_dict(), path / "weights.pth")
+    torch.jit.save(torch.jit.script(conv), str(path / "weights.pt"))
+    _ = (path / "README.md").write_text("# Validation\n", encoding="utf-8")
+
+    input_id = v0_5.TensorId("input")
+    spatial_axes = (v0_5.AxisId("y"), v0_5.AxisId("x"))
+    version = v0_5.Version(torch.__version__.split("+")[0])
+    model = v0_5.ModelDescr(
+        name="Tiny convolution 1",
+        description="A single convolution with deterministic weights.",
+        authors=[v0_5.Author(name="BioImage.IO")],
+        license=v0_5.LicenseId("MIT"),
+        documentation=v0_5.FileDescr(source=path / "README.md"),
+        inputs=[
+            v0_5.InputTensorDescr(
+                id=input_id,
+                axes=[
+                    v0_5.BatchAxis(),
+                    v0_5.ChannelAxis(channel_names=["intensity"]),
+                    *[
+                        v0_5.SpaceInputAxis(
+                            id=axis,
+                            size=v0_5.ParameterizedSize(min=4, step=4),
+                            concatenable="reproducible",
+                        )
+                        for axis in spatial_axes
+                    ],
+                ],
+                test_tensor=v0_5.FileDescr(source=path / "input.npy"),
+            )
+        ],
+        outputs=[
+            v0_5.OutputTensorDescr(
+                id=v0_5.TensorId("output"),
+                axes=[
+                    v0_5.BatchAxis(),
+                    v0_5.ChannelAxis(channel_names=["intensity"]),
+                    *[
+                        v0_5.SpaceOutputAxis(
+                            id=axis,
+                            size=v0_5.SizeReference(tensor_id=input_id, axis_id=axis),
+                        )
+                        for axis in spatial_axes
+                    ],
+                ],
+                test_tensor=v0_5.FileDescr(source=path / "output.npy"),
+            )
+        ],
+        weights=v0_5.WeightsDescr(
+            pytorch_state_dict=v0_5.PytorchStateDictWeightsDescr(
+                source=path / "weights.pth",
+                architecture=v0_5.ArchitectureFromLibraryDescr(
+                    callable=v0_5.Identifier("Conv2d"),
+                    import_from="torch.nn",
+                    kwargs={"in_channels": 1, "out_channels": 1, "kernel_size": 1},
+                ),
+                pytorch_version=version,
+            ),
+            torchscript=v0_5.TorchscriptWeightsDescr(
+                source=path / "weights.pt",
+                pytorch_version=version,
+                parent="pytorch_state_dict",
+            ),
+        ),
+    )
+    _ = save_bioimageio_package_as_folder(model, output_path=path)
+    return str(path / "bioimageio.yaml")
+
+
+@fixture(scope="session")
+def tiny_conv_model_with_onnx(
+    tiny_conv_model: str, tmp_path_factory: TempPathFactory
+) -> str:
+    from onnx import (
+        TensorProto,
+        helper,
+        numpy_helper,
+        save_model,  # pyright: ignore[reportUnknownVariableType]
+    )
+
+    path = tmp_path_factory.mktemp("tiny-conv-onnx")
+    weights = path / "weights.onnx"
+    external_data = path / "weights.onnx.data"
+    shape = ["batch", 1, "y", "x"]
+    opset_version = 17
+    graph = helper.make_graph(
+        [helper.make_node("Conv", ["input", "kernel", "bias"], ["output"])],
+        "tiny-conv",
+        [helper.make_tensor_value_info("input", TensorProto.FLOAT, shape)],
+        [helper.make_tensor_value_info("output", TensorProto.FLOAT, shape)],
+        [
+            numpy_helper.from_array(
+                np.full((1, 1, 1, 1), 2, dtype=np.float32), "kernel"
+            ),
+            numpy_helper.from_array(np.ones(1, dtype=np.float32), "bias"),
+        ],
+    )
+    save_model(
+        helper.make_model(
+            graph, ir_version=8, opset_imports=[helper.make_opsetid("", opset_version)]
+        ),
+        weights,
+        save_as_external_data=True,
+        location=external_data.name,
+        size_threshold=0,
+    )
+    model = load_model_description(tiny_conv_model, format_version="latest")
+    model.weights.onnx = v0_5.OnnxWeightsDescr(
+        source=weights,
+        external_data=v0_5.FileDescr(source=external_data),
+        parent="pytorch_state_dict",
+        opset_version=opset_version,
+    )
+    _ = save_bioimageio_package_as_folder(model, output_path=path)
+    return str(path / "bioimageio.yaml")
+
 
 EXAMPLE_DESCRIPTIONS = (
     LOCAL_EXAMPLE_DESCRIPTIONS.as_posix() + "/"

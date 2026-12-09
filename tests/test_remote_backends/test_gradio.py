@@ -3,18 +3,25 @@ from __future__ import annotations
 import multiprocessing
 import socket
 import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import Process
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Event, Thread
 
 import pytest
 from loguru import logger
 
-from bioimageio.core import Sample, Stat, Tensor, load_model
+from bioimageio.core import Sample, Stat, create_prediction_pipeline, load_model
 from bioimageio.core._description_serializer import DescriptionSerializer
 from bioimageio.core.axis import AxisId, AxisInfo, AxisSize, PerAxis
 from bioimageio.core.common import PerMember
 from bioimageio.core.digest_spec import get_test_input_sample, get_test_output_sample
 from bioimageio.spec import AnyModelDescr
+from bioimageio.spec import settings as spec_settings
+from bioimageio.spec.common import HttpUrl
+from bioimageio.spec.model import v0_5
 from tests.utils import model_sha256
 
 
@@ -50,9 +57,58 @@ def _is_port_in_use(port: int) -> bool:
         return s.connect_ex(("localhost", port)) == 0
 
 
-def test_gradio_adapter():
-    from bioimageio.core import load_model
-    from bioimageio.core.digest_spec import get_test_input_sample
+@pytest.fixture
+def fixed_volume_model() -> v0_5.ModelDescr:
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "fixtures/collection/ambitious-sloth/bioimageio.yaml"
+    )
+    model = load_model(source, format_version="latest", perform_io_checks=False)
+    assert isinstance(model, v0_5.ModelDescr)
+    return model
+
+
+@pytest.fixture
+def onnx_weights_downloaded(
+    fixed_volume_model: v0_5.ModelDescr,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[Event]:
+    weights = fixed_volume_model.weights.onnx
+    assert weights is not None
+    source = weights.source.absolute()
+    assert isinstance(source, Path)
+    cache_path = tmp_path / "download-cache"
+    monkeypatch.setattr(spec_settings, "cache_path", cache_path)
+    monkeypatch.setenv("BIOIMAGEIO_CACHE_PATH", str(cache_path))
+
+    fetched = Event()
+
+    class WeightsHandler(SimpleHTTPRequestHandler):
+        def do_GET(self) -> None:
+            super().do_GET()
+            if self.path == f"/{source.name}":
+                fetched.set()
+
+    handler = partial(WeightsHandler, directory=source.parent)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            weights.source = HttpUrl(
+                f"http://127.0.0.1:{server.server_port}/{source.name}"
+            )
+            yield fetched
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_gradio_adapter(
+    tiny_conv_model: str,
+    fixed_volume_model: v0_5.ModelDescr,
+    onnx_weights_downloaded: Event,
+):
     from bioimageio.core.remote_backends.gradio.client import GradioModelAdapter
     from bioimageio.core.remote_backends.gradio.server import main as gradio_server_main
 
@@ -62,7 +118,10 @@ def test_gradio_adapter():
             sock.bind(("", 0))
             _host, port = sock.getsockname()
 
-    server_process = Process(target=gradio_server_main, kwargs={"port": port})
+    # The weights server already has a running thread in this process.
+    server_process = multiprocessing.get_context("spawn").Process(
+        target=gradio_server_main, kwargs={"port": port}
+    )
     server_process.start()
 
     try:
@@ -78,32 +137,39 @@ def test_gradio_adapter():
             raise TimeoutError(f"gradio server did not become ready on port {port}")
 
         server_url = f"http://localhost:{port}/"
-        prepared: list[tuple[str, GradioModelAdapter, PerMember[Tensor]]] = []
-        for model_id in ("affable-shark", "ambitious-sloth"):
-            model = load_model(
-                model_id, format_version="latest", perform_io_checks=False
-            )
+        prepared: list[tuple[GradioModelAdapter, Sample, Sample]] = []
+        conv_model = load_model(
+            tiny_conv_model, format_version="latest", perform_io_checks=False
+        )
+        for model in (conv_model, fixed_volume_model):
             sample = get_test_input_sample(model)
-
-            logger.debug("connecting adapter to {} for {}", server_url, model_id)
+            # The adapter accepts inputs that are already preprocessed.
+            create_prediction_pipeline(model).apply_preprocessing(sample)
             adapter = GradioModelAdapter(model, server=server_url)
-            prepared.append((model_id, adapter, sample.members))
+            prepared.append((adapter, sample, get_test_output_sample(model)))
 
         # Exercise concurrent requests pooled across both loaded models.
         with ThreadPoolExecutor(max_workers=4) as executor:
-            future_to_model_id = {
-                executor.submit(adapter.forward, sample_members): model_id
-                for model_id, adapter, sample_members in prepared
+            future_to_expected = {
+                executor.submit(adapter.forward, sample.members): expected
+                for adapter, sample, expected in prepared
                 for _ in range(2)
             }
 
-        for future, model_id in future_to_model_id.items():
-            assert future.result() is not None, model_id
+        for future, expected in future_to_expected.items():
+            assert future.result() == expected.members
 
-        for model_id, adapter, _sample_members in prepared:
+        for adapter, _, _ in prepared:
             summary = adapter.test()
             assert summary is not None
-            assert summary.status == "passed", f"{model_id}: {summary.display()}"
+            assert summary.status == "passed", summary.display()
+            if adapter.model_descr.weights.onnx is not None:
+                assert any(
+                    detail.status == "passed"
+                    and detail.name == "Reproduce test outputs from test inputs (onnx)"
+                    for detail in summary.details
+                ), "Gradio did not validate the ONNX outputs"
+        assert onnx_weights_downloaded.is_set(), "Gradio did not fetch ONNX weights"
     finally:
         server_process.terminate()
         server_process.join()
@@ -188,7 +254,11 @@ def test_gradio_adapter():
 
 
 @pytest.mark.parametrize("with_blocking", [False, True])
-def test_gradio_pipeline_direct(with_blocking: bool):
+def test_gradio_pipeline_direct(
+    with_blocking: bool,
+    tiny_conv_model: str,
+    fixed_volume_model: v0_5.ModelDescr,
+):
     from bioimageio.core.remote_backends.gradio.serializer import (
         GradioSampleSerializer,
     )
@@ -224,8 +294,10 @@ def test_gradio_pipeline_direct(with_blocking: bool):
             )
         )
 
-    for model_id in ("affable-shark", "ambitious-sloth"):
-        model = load_model(model_id, format_version="latest", perform_io_checks=False)
+    conv_model = load_model(
+        tiny_conv_model, format_version="latest", perform_io_checks=False
+    )
+    for model in (conv_model, fixed_volume_model):
         sample = get_test_input_sample(
             model,
             repetitions=[
@@ -245,13 +317,13 @@ def test_gradio_pipeline_direct(with_blocking: bool):
         direct_out = predict_direct(
             model,
             sample,
-            blocksize=10 if with_blocking else None,
+            blocksize=0 if with_blocking else None,
             batch_size=1 if with_blocking else None,
         )
         direct_out = direct_out.unstack_batch_multi_index(errors="ignore")[
             {AxisId("extra_dim"): 0}
         ]
-        logger.info("direct prediction check for model {}", model_id)
+        logger.info("direct prediction check for model {}", model.name)
         assert direct_out.members == expected_out.members, (
             direct_out.members,
             expected_out.members,

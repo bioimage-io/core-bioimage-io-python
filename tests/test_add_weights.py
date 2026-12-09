@@ -5,7 +5,6 @@ import pytest
 from bioimageio.core import add_weights, load_model_description
 from bioimageio.spec import InvalidDescr
 from bioimageio.spec.model.v0_5 import WeightsFormat
-from tests.utils import model_sha256
 
 
 @pytest.mark.parametrize(
@@ -19,15 +18,10 @@ from tests.utils import model_sha256
 def test_add_weights(
     source_format: WeightsFormat,
     target_format: WeightsFormat,
-    unet2d_nuclei_broad_model: str,
+    tiny_conv_model: str,
     tmp_path: Path,
-    request: pytest.FixtureRequest,
 ):
-    model = load_model_description(
-        unet2d_nuclei_broad_model,
-        format_version="latest",
-        sha256=model_sha256(unet2d_nuclei_broad_model),
-    )
+    model = load_model_description(tiny_conv_model, format_version="latest")
     assert source_format in model.weights.available_formats, (
         "source format not found in model"
     )

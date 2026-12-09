@@ -9,7 +9,7 @@ from bioimageio.core import load_model
 from bioimageio.core.commands import package, validate_format
 from bioimageio.core.commands import test as command_tst
 from bioimageio.spec import AnyModelDescr
-from tests.utils import model_sha256
+from tests.utils import model_sha256, reproduced_weight_formats
 
 
 @pytest.fixture(scope="module")
@@ -41,11 +41,35 @@ def test_validate_format(model: AnyModelDescr):
 
 
 @pytest.mark.parametrize(
-    "weight_format,devices", [("all", None), ("pytorch_state_dict", "cpu")]
+    "weight_format,devices,expected_formats",
+    [
+        pytest.param(
+            "all", None, {"onnx", "pytorch_state_dict", "torchscript"}, id="all-None"
+        ),
+        pytest.param(
+            "pytorch_state_dict",
+            "cpu",
+            {"pytorch_state_dict"},
+            id="pytorch_state_dict-cpu",
+        ),
+    ],
 )
 def test_test(
     weight_format: Literal["all", "pytorch_state_dict"],
     devices: str | None,
-    model: AnyModelDescr,
+    expected_formats: set[str],
+    tiny_conv_model_with_onnx: str,
+    tmp_path: Path,
 ):
-    assert command_tst(model, weight_format=weight_format, devices=devices) == 0
+    model = load_model(tiny_conv_model_with_onnx, perform_io_checks=False)
+    summary = tmp_path / "summary.json"
+    assert (
+        command_tst(
+            model,
+            weight_format=weight_format,
+            devices=devices,
+            summary=["display", summary],
+        )
+        == 0
+    )
+    assert reproduced_weight_formats(summary) == expected_formats

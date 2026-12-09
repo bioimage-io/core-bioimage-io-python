@@ -179,20 +179,16 @@ def test_test_description_runtime_env(unet2d_nuclei_broad_model: str):
             raise AssertionError(msg)
 
 
-def test_failed_reproducibility(unet2d_nuclei_broad_model: str, tmp_path: str):
+def test_failed_reproducibility(tiny_conv_model_with_onnx: str, tmp_path: Path):
     from bioimageio.core import load_model
     from bioimageio.core._resource_tests import test_model
     from bioimageio.spec.common import FileDescr
     from bioimageio.spec.utils import load_array, save_array
 
-    model = load_model(
-        unet2d_nuclei_broad_model,
-        format_version="latest",
-        sha256=model_sha256(unet2d_nuclei_broad_model),
-    )
+    model = load_model(tiny_conv_model_with_onnx, format_version="latest")
 
     # use corrupted test input to fail the reproducibility test
-    test_array_path = Path(tmp_path) / "input.npy"
+    test_array_path = tmp_path / "input.npy"
     assert model.inputs[0].test_tensor is not None
     test_array = load_array(model.inputs[0].test_tensor)
     save_array(test_array_path, np.zeros_like(test_array))
@@ -201,6 +197,13 @@ def test_failed_reproducibility(unet2d_nuclei_broad_model: str, tmp_path: str):
     summary = test_model(model)
 
     assert summary.status == "valid-format"
+    assert {
+        detail.loc[-1]
+        for detail in summary.details
+        if detail.status == "failed"
+        and detail.name.startswith("Reproduce test outputs")
+        and any("disagree with expected values" in error.msg for error in detail.errors)
+    } == {"onnx", "pytorch_state_dict", "torchscript"}
 
 
 def test_reproducibility_rejects_nan_output():
