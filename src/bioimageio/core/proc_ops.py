@@ -854,8 +854,12 @@ class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
         member_id: MemberId,
         preceding_ops: Sequence[Operator] = (),
     ):
-        dataset_mode, axes = _get_axes(descr.kwargs)
-        use_mad = getattr(descr.kwargs, "scale", "std") == "mad"
+        kwargs = descr.kwargs
+        dataset_mode, axes = _get_axes(kwargs)
+        use_mad = (
+            isinstance(kwargs, v0_5.ZeroMeanUnitVarianceKwargs)
+            and kwargs.measure_of_spread == "mad"
+        )
         if dataset_mode:
             Mean = DatasetMean
             Std = DatasetMad if use_mad else DatasetStd
@@ -869,7 +873,7 @@ class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
             output=member_id,
             mean=Mean(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
             std=Std(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
-            eps=descr.kwargs.eps,
+            eps=kwargs.eps,
         )
 
     @property
