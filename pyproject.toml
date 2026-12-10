@@ -112,6 +112,8 @@ docs = [
     "mkdocs-literate-nav",
     "mkdocs-material",
     "mkdocs-section-index",
+    "pyright==1.1.414",
+    "ruff>=0.17.6", # for mkdocstrings signature formatting
 ]
 
 [build-system]

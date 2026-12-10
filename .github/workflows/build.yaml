@@ -264,7 +264,7 @@ jobs:
         with:
           python-version: '3.13'
           cache: 'pip'
-      - run: pip install -e .[dev,docs,partners]
+      - run: pip install -e '.[docs]'
       - name: Check doc scripts
         run: pyright scripts/generate_api_doc_pages.py
       - name: Get branch name to deploy to
