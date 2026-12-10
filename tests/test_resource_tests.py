@@ -6,10 +6,9 @@ import dask.array as da
 import numpy as np
 import pytest
 from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
-from loguru import logger
 from numpy.typing import NDArray
 
-from bioimageio.core import Tensor, __version__
+from bioimageio.core import Tensor
 from bioimageio.core._resource_tests import evaluate_mismatched_elements
 from bioimageio.spec import InvalidDescr, ValidationContext
 from tests.utils import model_sha256
@@ -154,7 +153,7 @@ def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
     )
     assert not isinstance(model_descr, InvalidDescr)
 
-    # load again, which some users might end up doing
+    # load again
     model_descr = load_description(model_descr)  # pyright: ignore[reportArgumentType]
     assert not isinstance(model_descr, InvalidDescr)
 
@@ -168,15 +167,9 @@ def test_test_description_runtime_env(unet2d_nuclei_broad_model: str):
         sha256=model_sha256(unet2d_nuclei_broad_model),
     )
 
-    if summary.status != "passed":
-        summary.display()
-        msg = f"test_description failed with status: {summary.status}"
-        if __version__ == "0.12.0":
-            logger.error(
-                "Expected failure due to missing pin in last spec release: {}", msg
-            )
-        else:
-            raise AssertionError(msg)
+    assert summary.status == "passed", (
+        summary.display() or f"test_description failed with status: {summary.status}"
+    )
 
 
 def test_failed_reproducibility(tiny_conv_model_with_onnx: str, tmp_path: Path):

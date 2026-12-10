@@ -1,17 +1,17 @@
-### 0.12.1 (not yet released)
+### 0.12.1
 
 - support `zero_mean_unit_variance` with `scale: mad`: new measures `SampleMad` and `DatasetMad`
   (unscaled median absolute deviation; dataset MAD exact with `dataset_fits_in_memory=True`,
   otherwise estimated as the mean of sample MADs). Like other statistics, they can be precomputed
   and passed in (e.g. computed on a center region), see `fixed_dataset_statistics` of `create_prediction_pipeline`.
-- add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
+- add `bioimageio.core.stardist_utils` to import and export StarDist models in BioImage.IO format.
 - bump spec to 0.5.17.0
+- add `--sha256` to CLI commands that accept a resource source.
 - support `blockwise` flag of custom processing: `blockwise: false` creates a `CustomProcessingSamplewise` operator
   that is applied to the whole sample (e.g. after output blocks are assembled).
 - rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`
   (and add `SimpleSamplewiseOperator`)
-  - apply `CustomProcessingBlockwise` with output halo (when used for custom postprocessing,
-   custom preprocessing is not specified in spec yet)
+  - apply `CustomProcessingBlockwise` with the output halo during custom postprocessing.
 - rename `Tensor.resize_to` to `Tensor.crop_or_pad_to` to avoid confusion with rescaling
   (`Tensor.resize_to` is a deprecated alias)
 - sample and dataset statistics exclude padding added to compensate for the model's halo:
@@ -20,6 +20,10 @@
   unpadded region (`Tensor.crop_padding()`). `Sample.padding` and `Sample.crop_padding()` are convenience
   accessors for all members. Previously, e.g. `scale_range` percentiles were computed
   on the padded input, so padded predictions differed from unpadded ones.
+- fix lazy prediction for data-dependent output shapes and models with optional inputs.
+- fix blockwise prediction for inputs that share an axis ID but have different axis sizes,
+  and map input halos to the correct axis IDs.
+- fix a race condition when the Gradio server loads models concurrently.
 
 ### 0.12.0
 
