@@ -1,5 +1,5 @@
 {% set name = "bioimageio.core" %}
-{% set version = "0.12.0" %}
+{% set version = "0.12.1" %}
 {% set python_min = "3.10" %}
 
 package:
