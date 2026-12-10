@@ -509,7 +509,7 @@ def _test_in_env(
     else:
         descr.validation_summary.add_detail(
             ValidationDetail(
-                name=f"Found existing conda environment '{env_name}'",
+                name=f"Using existing conda environment '{env_name}'",
                 status="passed",
                 loc=test_loc,
             )

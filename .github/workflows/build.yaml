@@ -105,9 +105,22 @@ jobs:
           PY
           printf 'CELLPOSE_LOCAL_MODELS_PATH=%s\n' "$CELLPOSE_LOCAL_MODELS_PATH" >> "$GITHUB_ENV"
       - name: pytest
-        run: pytest --cov bioimageio.core --cov-append --capture no --disable-pytest-warnings
+        run: >-
+          pytest --cov bioimageio.core --cov-append --capture no --disable-pytest-warnings
+          --deselect=tests/test_resource_tests.py::test_test_description_runtime_env
         env:
           RUN_EXPENSIVE_TESTS: ${{ matrix.run-expensive-tests && 'true' || 'false' }}
+      - name: Set up Conda for the runtime environment test
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          auto-activate: false
+          activate-environment: ''
+      - name: Test the described runtime environment
+        shell: bash
+        run: >-
+          python -m pytest tests/test_resource_tests.py::test_test_description_runtime_env
+          --cov bioimageio.core --cov-append --capture no --disable-pytest-warnings
       - name: Save bioimageio cache
         if: matrix.save-cache && steps.bioimageio-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
