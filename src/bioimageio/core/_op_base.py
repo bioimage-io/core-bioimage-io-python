@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from math import isnan
 from typing import TYPE_CHECKING, Any
 
 from .axis import PerAxis
@@ -63,8 +64,8 @@ class BlockwiseOperator(Operator):
 
 
 @dataclass(frozen=True)
-class SimpleOperator(BlockwiseOperator):
-    """Convenience base class for blockwise operators with a single input and single output."""
+class _SimpleOperatorBase(Operator):
+    """Shared implementation of operators with a single input and single output."""
 
     input: MemberId
     output: MemberId
@@ -87,8 +88,8 @@ class SimpleOperator(BlockwiseOperator):
         if (multi_index := input_tensor.batch_multi_index) is not None:
             output_tensor = output_tensor.assign_batch_multi_index(multi_index)
 
-        assert self.output not in sample.members or (
-            sample.members[self.output].tagged_shape == output_tensor.tagged_shape
+        assert self.output not in sample.members or _same_shape(
+            sample.members[self.output].tagged_shape, output_tensor.tagged_shape
         ), "overwriting existing output member with different shape"
 
         sample.members[self.output] = output_tensor
@@ -96,3 +97,20 @@ class SimpleOperator(BlockwiseOperator):
 
     @abstractmethod
     def _apply(self, x: Tensor, stat: Stat) -> Tensor: ...
+
+
+def _same_shape(a: PerAxis[int], b: PerAxis[int]) -> bool:
+    """Compare tagged shapes, considering unknown sizes (NaN) of the same axis equal."""
+    return set(a) == set(b) and all(
+        a[k] == b[k] or (isnan(a[k]) and isnan(b[k])) for k in a
+    )
+
+
+@dataclass(frozen=True)
+class SimpleBlockwiseOperator(_SimpleOperatorBase, BlockwiseOperator):
+    """Convenience base class for blockwise operators with a single input and single output."""
+
+
+@dataclass(frozen=True)
+class SimpleSamplewiseOperator(_SimpleOperatorBase, SamplewiseOperator):
+    """Convenience base class for samplewise operators with a single input and single output."""

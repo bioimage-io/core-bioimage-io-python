@@ -1,13 +1,16 @@
+import hashlib
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from pydantic import FilePath
 
 from bioimageio.spec import settings
+from tests.utils import model_sha256, reproduced_weight_formats
 
 
 def test_server_cli_devices(monkeypatch: pytest.MonkeyPatch):
@@ -78,12 +81,186 @@ def run_subprocess(
     )
 
 
+def source_sha_args(source: str) -> list[str]:
+    sha: str | None = model_sha256(source)
+    if sha is None and (path := Path(source)).is_file():
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    return ["--sha256", str(sha)] if sha is not None else []
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["validate-format", "update-format", "update-hashes"],
+)
+def test_cli_source_sha256(
+    command: str,
+    unet2d_nuclei_broad_model_old: str,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("BIOIMAGEIO_COLLECTION_HTTP_PATTERN", "[]")
+    source = unet2d_nuclei_broad_model_old
+    extra_args = ["--no-perform-io-checks"] if command == "validate-format" else []
+    valid = run_subprocess(
+        ["bioimageio", command, source, *source_sha_args(source), *extra_args]
+    )
+    assert valid.returncode == 0, valid.stdout
+
+    invalid = run_subprocess(["bioimageio", command, source, "--sha256", "0" * 64])
+    assert invalid.returncode != 0
+    assert "sha256" in invalid.stdout.lower(), invalid.stdout
+
+
+@pytest.mark.parametrize("source", ["model.yaml", "example-model"])
+@pytest.mark.parametrize(
+    "command",
+    ["ValidateFormatCmd", "TestCmd", "PackageCmd", "PredictCmd", "AddWeightsCmd"],
+)
+def test_cli_source_sha256_forwarded(
+    command: str, source: str, monkeypatch: pytest.MonkeyPatch
+):
+    from bioimageio.core import cli
+    from bioimageio.spec.common import Sha256
+
+    load = Mock()
+    monkeypatch.setattr(cli, "load_description", load)
+    options: dict[str, Any] = {"source": source, "sha256": "a" * 64}
+    if command == "PackageCmd":
+        options["path"] = Path("output.zip")
+    elif command == "AddWeightsCmd":
+        options["output"] = Path("output.zip")
+
+    cmd = getattr(cli, command)(**options)
+    _ = cmd.descr
+    assert load.call_args.args == (source,)
+    assert load.call_args.kwargs["sha256"] == Sha256("a" * 64)
+
+
+def test_cli_source_sha256_collection_id_rejects_mismatch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    from genericache import DigestMismatch
+
+    from bioimageio.core import cli
+    from bioimageio.spec._internal import io, io_utils
+    from bioimageio.spec._internal._settings import Settings
+
+    settings = Settings(
+        cache_path=tmp_path,
+        collection_http_pattern=(
+            "https://example.org/{bioimageio_id}/bioimageio.yaml",
+        ),
+    )
+    monkeypatch.setattr(io_utils, "settings", settings)
+    monkeypatch.setattr(io, "settings", settings)
+
+    def fetch_model(*args: Any, **kwargs: Any):
+        return iter([b"model"])
+
+    fetch = Mock(side_effect=fetch_model)
+    monkeypatch.setattr(io, "_fetch_url", fetch)
+    cmd = cli.ValidateFormatCmd.model_validate(
+        {"source": "example-model", "sha256": "a" * 64, "perform-io-checks": False}
+    )
+    with pytest.raises(DigestMismatch):
+        _ = cmd.descr
+
+    assert str(fetch.call_args.args[0]) == (
+        "https://example.org/example-model/bioimageio.yaml"
+    )
+
+
+def test_cli_source_sha256_uses_remote_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    from bioimageio.core import cli
+    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal._settings import Settings
+
+    content = b"type: model\nformat_version: 0.5.0\n"
+    fetch = Mock(return_value=iter([content]))
+    monkeypatch.setattr(io, "settings", Settings(cache_path=tmp_path))
+    monkeypatch.setattr(io, "_fetch_url", fetch)
+    options = {
+        "source": "https://example.org/model.yaml",
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "perform-io-checks": False,
+    }
+    for _ in range(2):
+        _ = cli.ValidateFormatCmd.model_validate(options).descr
+
+    fetch.assert_called_once()
+
+
+@pytest.mark.parametrize("command", ["UpdateFormatCmd", "UpdateHashesCmd"])
+def test_cli_update_sha256_preserves_output(
+    command: str, unet2d_nuclei_broad_model_old: str
+):
+    from bioimageio.core import cli
+    from bioimageio.spec import dump_description
+
+    source = unet2d_nuclei_broad_model_old
+    sha = source_sha_args(source)[1]
+    cmd = getattr(cli, command)
+    original = cmd(source=source).updated
+    checked = cmd(source=source, sha256=sha).updated
+    assert dump_description(checked) == dump_description(original)
+    assert checked.root == original.root
+
+
+def test_cli_predict_example_sha256(unet2d_nuclei_broad_model: str, tmp_path: Path):
+    source = unet2d_nuclei_broad_model
+    result = run_subprocess(
+        ["bioimageio", "predict", source, "--example", *source_sha_args(source)],
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stdout
+    assert result.stdout.count("--sha256=") >= 2, result.stdout
+
+
+@pytest.mark.parametrize(
+    "weight_args,expected_formats",
+    [
+        pytest.param([], {"onnx", "pytorch_state_dict", "torchscript"}, id="all"),
+        pytest.param(
+            ["--weight_format", "pytorch_state_dict"],
+            {"pytorch_state_dict"},
+            id="pytorch_state_dict",
+        ),
+    ],
+)
+def test_cli_test_weight_formats(
+    weight_args: list[str],
+    expected_formats: set[str],
+    tiny_conv_model_with_onnx: str,
+    tmp_path: Path,
+):
+    source = tiny_conv_model_with_onnx
+    summary = tmp_path / "summary.json"
+    ret = run_subprocess(
+        [
+            "bioimageio",
+            "test",
+            source,
+            *weight_args,
+            "--summary",
+            "display",
+            "--summary",
+            str(summary),
+            *source_sha_args(source),
+        ],
+        cwd=tmp_path,
+    )
+    assert ret.returncode == 0, ret.stdout
+    assert reproduced_weight_formats(summary) == expected_formats
+
+
 @pytest.mark.parametrize(
     "args",
     [
         ["--help"],
         # ["bench", "--help"],  # TODO re-enable when bech branch is merged
-        ["add-weights", "unet2d_nuclei_broad_model", "tmp_path"],
+        ["add-weights", "unet2d_nuclei_broad_model", "converted.zip"],
         [
             "package",
             "unet2d_nuclei_broad_model",
@@ -92,14 +269,7 @@ def run_subprocess(
             "pytorch_state_dict",
         ],
         ["package", "unet2d_nuclei_broad_model", "output.zip"],
-        ["predict", "--example", "unet2d_nuclei_broad_model"],
-        [
-            "test",
-            "unet2d_nuclei_broad_model",
-            "--weight_format",
-            "pytorch_state_dict",
-        ],
-        ["test", "unet2d_nuclei_broad_model"],
+        ["predict", "--example", "tiny_conv_model"],
         ["update-format", "unet2d_nuclei_broad_model_old"],
         ["update-hashes", "unet2d_nuclei_broad_model_old", "--output=stdout"],
         ["update-hashes", "unet2d_nuclei_broad_model_old"],
@@ -109,23 +279,20 @@ def test_cli(
     args: list[str],
     unet2d_nuclei_broad_model: str,
     unet2d_nuclei_broad_model_old: str,
+    tiny_conv_model: str,
     tmp_path: Path,
 ):
-    resolved_args = [
-        (
-            unet2d_nuclei_broad_model
-            if arg == "unet2d_nuclei_broad_model"
-            else (
-                unet2d_nuclei_broad_model_old
-                if arg == "unet2d_nuclei_broad_model_old"
-                else (
-                    arg.replace("tmp_path", str(tmp_path)) if "tmp_path" in arg else arg
-                )
-            )
-        )
-        for arg in args
-    ]
-    ret = run_subprocess(["bioimageio", *resolved_args])
+    models = {
+        "unet2d_nuclei_broad_model": unet2d_nuclei_broad_model,
+        "unet2d_nuclei_broad_model_old": unet2d_nuclei_broad_model_old,
+        "tiny_conv_model": tiny_conv_model,
+    }
+    resolved_args = [models.get(arg, arg) for arg in args]
+    for source in models.values():
+        if source in resolved_args:
+            resolved_args.extend(source_sha_args(source))
+
+    ret = run_subprocess(["bioimageio", *resolved_args], cwd=tmp_path)
     assert ret.returncode == 0, ret.stdout
 
 
@@ -201,25 +368,19 @@ def test_cli(
 #     assert "bioimageio bench --model fallback-model" in capsys.readouterr().out
 
 
-def test_empty_cache(tmp_path: Path, unet2d_nuclei_broad_model: str):
+def test_empty_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from bioimageio.spec._internal import io
     from bioimageio.spec.utils import empty_cache, get_reader
 
-    origingal_cache_path = settings.cache_path
-    try:
-        settings.cache_path = tmp_path / "cache"
-        assert not settings.cache_path.exists()
-        _ = get_reader("https://example.com")
-        assert (
-            len([fn for fn in settings.cache_path.iterdir() if fn.suffix != ".lock"])
-            == 1
-        )
-        empty_cache()
-        assert (
-            len([fn for fn in settings.cache_path.iterdir() if fn.suffix != ".lock"])
-            == 0
-        )
-    finally:
-        settings.cache_path = origingal_cache_path
+    cache_path = tmp_path / "cache"
+    monkeypatch.setattr(settings, "cache_path", cache_path)
+    monkeypatch.setattr(io, "_fetch_url", Mock(return_value=iter([b"cached content"])))
+
+    assert not cache_path.exists()
+    _ = get_reader("https://example.com")
+    assert len([fn for fn in cache_path.iterdir() if fn.suffix != ".lock"]) == 1
+    empty_cache()
+    assert list(cache_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("args", [["test", "stardist_wrong_shape"]])
@@ -228,6 +389,7 @@ def test_cli_fails(args: list[str], stardist_wrong_shape: FilePath):
         str(stardist_wrong_shape) if arg == "stardist_wrong_shape" else arg
         for arg in args
     ]
+    resolved_args.extend(source_sha_args(str(stardist_wrong_shape)))
     ret = run_subprocess(["bioimageio", *resolved_args])
     assert ret.returncode == 1, ret.stdout
 
@@ -237,34 +399,38 @@ def _test_cli_predict_single(
 ):
     from bioimageio.spec import load_model_description
 
-    model = load_model_description(model_source, format_version="latest")
+    model = load_model_description(
+        model_source, format_version="latest", sha256=model_sha256(model_source)
+    )
     assert model.inputs[0].test_tensor is not None
     in_path = tmp_path / "in.npy"
     _ = in_path.write_bytes(model.inputs[0].test_tensor.get_reader().read())
     out_path = tmp_path / "out.npy"
-    cmd = [
-        "bioimageio",
-        "predict",
-        str(model_source),
-        "--inputs",
-        str(in_path),
-        "--outputs",
-        str(out_path),
-    ] + list(extra_cmd_args)
+    cmd = (
+        [
+            "bioimageio",
+            "predict",
+            str(model_source),
+            "--inputs",
+            str(in_path),
+            "--outputs",
+            str(out_path),
+        ]
+        + source_sha_args(model_source)
+        + list(extra_cmd_args)
+    )
     ret = run_subprocess(cmd)
     assert ret.returncode == 0, ret.stdout
     assert out_path.exists()
 
 
-def test_cli_predict_single(unet2d_nuclei_broad_model: Path, tmp_path: Path):
-    _test_cli_predict_single(str(unet2d_nuclei_broad_model), tmp_path)
+def test_cli_predict_single(tiny_conv_model: str, tmp_path: Path):
+    _test_cli_predict_single(tiny_conv_model, tmp_path)
 
 
-def test_cli_predict_single_with_weight_format(
-    unet2d_nuclei_broad_model: Path, tmp_path: Path
-):
+def test_cli_predict_single_with_weight_format(tiny_conv_model: str, tmp_path: Path):
     _test_cli_predict_single(
-        str(unet2d_nuclei_broad_model),
+        tiny_conv_model,
         tmp_path,
         ["--weight-format", "pytorch_state_dict"],
     )
@@ -273,53 +439,49 @@ def test_cli_predict_single_with_weight_format(
 def _test_cli_predict_multiple(
     model_source: str, tmp_path: Path, extra_cmd_args: Sequence[str] = ()
 ):
-    n_images = 3
-    if "/unet2d_nuclei_broad/" in model_source:
-        shape = (1, 1, 512, 512)
-        expected_shape = (1, 1, 512, 512)
-    else:
-        shape = (1, 1, 128, 128)
-        expected_shape = (1, 1, 128, 128)
-
     in_folder = tmp_path / "inputs"
     in_folder.mkdir()
     out_folder = tmp_path / "outputs"
     out_folder.mkdir()
     out_file_pattern = "im-{sample_id}.npy"
     inputs: list[str] = []
-    expected_outputs: list[Path] = []
-    for i in range(n_images):
+    expected_outputs: dict[Path, np.ndarray] = {}
+    data = np.arange(64, dtype=np.uint8).reshape(1, 1, 8, 8)
+    for i in range(3):
         input_path = in_folder / f"im-{i}.npy"
-        im = np.random.randint(0, 255, size=shape).astype("uint8")
-        np.save(input_path, im)
+        image = data + i
+        np.save(input_path, image)
         inputs.extend(["--inputs", str(input_path)])
-        expected_outputs.append(out_folder / out_file_pattern.format(sample_id=i))
+        expected_outputs[out_folder / out_file_pattern.format(sample_id=i)] = (
+            2 * image + 1
+        )
 
-    cmd = [
-        "bioimageio",
-        "predict",
-        model_source,
-        *inputs,
-        "--outputs",
-        str(out_folder / out_file_pattern),
-    ] + list(extra_cmd_args)
+    cmd = (
+        [
+            "bioimageio",
+            "predict",
+            model_source,
+            *inputs,
+            "--outputs",
+            str(out_folder / out_file_pattern),
+        ]
+        + source_sha_args(model_source)
+        + list(extra_cmd_args)
+    )
     ret = run_subprocess(cmd)
     assert ret.returncode == 0, ret.stdout
 
-    for out_path in expected_outputs:
-        assert out_path.exists()
-        assert np.load(out_path).shape == expected_shape
+    for out_path, expected in expected_outputs.items():
+        np.testing.assert_array_equal(np.load(out_path), expected)
 
 
-def test_cli_predict_multiple(unet2d_nuclei_broad_model: Path, tmp_path: Path):
-    _test_cli_predict_multiple(str(unet2d_nuclei_broad_model), tmp_path)
+def test_cli_predict_multiple(tiny_conv_model: str, tmp_path: Path):
+    _test_cli_predict_multiple(tiny_conv_model, tmp_path)
 
 
-def test_cli_predict_multiple_with_weight_format(
-    unet2d_nuclei_broad_model: Path, tmp_path: Path
-):
+def test_cli_predict_multiple_with_weight_format(tiny_conv_model: str, tmp_path: Path):
     _test_cli_predict_multiple(
-        str(unet2d_nuclei_broad_model),
+        tiny_conv_model,
         tmp_path,
         ["--weight-format", "pytorch_state_dict"],
     )

@@ -1,7 +1,9 @@
 import base64
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
+from threading import Barrier
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
@@ -63,6 +65,30 @@ def test_deserialization_checks_description(
         assert DescriptionSerializer.deserialize(raw) is descr
     assert load.call_args.kwargs == {"perform_io_checks": False}
     assert load.call_args.args[0].read("rdf.yaml") == b"type: model"
+
+
+def test_deserialize_concurrent_packages():
+    names = [f"Test dataset {i}" for i in range(4)]
+    metadata = "".join(f"  item_{i}: {i}\n" for i in range(256))
+    packages = [
+        package_bytes(
+            {
+                "rdf.yaml": (
+                    f"type: dataset\nformat_version: 0.3.4\nname: {name}\n"
+                    f"description: A test dataset.\nconfig:\n{metadata}"
+                ).encode()
+            }
+        )
+        for name in names
+    ]
+    start = Barrier(len(packages), timeout=5)
+
+    def deserialize_name(package: bytes) -> str:
+        _ = start.wait()
+        return DescriptionSerializer.deserialize(package).name
+
+    with ThreadPoolExecutor(max_workers=len(packages)) as executor:
+        assert list(executor.map(deserialize_name, packages)) == names
 
 
 @pytest.mark.parametrize("existing", [None, b"class Net: pass", b"conflict"])

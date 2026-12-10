@@ -1,0 +1,46 @@
+format_version: 0.5.12
+type: model
+name: Dummy gorgeous eagle
+description: Two required 3D inputs with shared sizes and a halo on a two-channel output.
+authors: [{name: BioImage.IO}]
+license: MIT
+documentation: {source: README.md}
+inputs:
+  - id: raw
+    axes:
+      - type: batch
+      - {type: channel, channel_names: [raw]}
+      - {type: space, id: z, size: {min: 4, step: 2}}
+      - {type: space, id: y, size: {min: 4, step: 2}}
+      - {type: space, id: x, size: {min: 4, step: 2}}
+    preprocessing:
+      - id: zero_mean_unit_variance
+        kwargs: {axes: [z, y, x]}
+    test_tensor: {source: input.npy}
+  - id: mito_mask
+    axes:
+      - type: batch
+      - {type: channel, channel_names: [mito_mask]}
+      - {type: space, id: z, size: {tensor_id: raw, axis_id: z}}
+      - {type: space, id: y, size: {tensor_id: raw, axis_id: y}}
+      - {type: space, id: x, size: {tensor_id: raw, axis_id: x}}
+    test_tensor: {source: mito_mask.npy}
+outputs:
+  - id: prediction
+    axes:
+      - type: batch
+      - {type: channel, channel_names: [foreground, boundaries]}
+      - {type: space, id: z, size: {tensor_id: raw, axis_id: z}, halo: 1}
+      - {type: space, id: y, size: {tensor_id: raw, axis_id: y}, halo: 1}
+      - {type: space, id: x, size: {tensor_id: raw, axis_id: x}, halo: 1}
+    data: {type: float32, range: [0.0, 1.0]}
+    test_tensor: {source: output.npy}
+weights:
+  pytorch_state_dict:
+    source: weights.pth
+    architecture: {source: model.py, callable: Model}
+    pytorch_version: 2.10.0
+  torchscript:
+    source: weights.pt
+    parent: pytorch_state_dict
+    pytorch_version: 2.10.0

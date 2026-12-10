@@ -1,6 +1,7 @@
 import base64
 import hashlib
 from io import BytesIO
+from threading import Lock
 from zipfile import ZipFile
 
 from bioimageio.spec import (
@@ -11,6 +12,9 @@ from bioimageio.spec import (
 )
 from bioimageio.spec.common import FileDescr, RelativeFilePath, Sha256
 from bioimageio.spec.model import v0_4
+
+# bioimageio.spec reuses a stateful YAML parser for all description loads.
+description_load_lock = Lock()
 
 
 class DescriptionSerializer:
@@ -78,7 +82,10 @@ class DescriptionSerializer:
 
     @staticmethod
     def deserialize(serialized: bytes) -> ResourceDescr:
-        descr = load_description(ZipFile(BytesIO(serialized)), perform_io_checks=False)
+        with description_load_lock:
+            descr = load_description(
+                ZipFile(BytesIO(serialized)), perform_io_checks=False
+            )
         if isinstance(descr, InvalidDescr):
             raise TypeError(f"invalid serialized model package: {descr.get_reason()}")
 

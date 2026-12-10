@@ -1,122 +1,115 @@
 ## Finding a compatible Python environment
 
-For model inference you need a Python environment with the `bioimageio.core` package and model (framework) specific dependencies installed.
-You may choose to install `bioimageio.core` alongside (a) suitable framework(s) as optional dependencies with pip, e.g.:
+Model inference requires `bioimageio.core` and the framework for your model's weights.
+For PyTorch and ONNX models, install the corresponding extras.
 
 ```bash
-pip install bioimageio.core[pytorch,onnx]
+pip install "bioimageio.core[pytorch,onnx]"
 ```
 
-If you are not sure which framework you want to use this model with or the model comes with custom dependencies,
-you may choose to have the bioimageio Command Line Interface (CLI) create a suitable environment for a specific model,
-using [mini-forge](https://github.com/conda-forge/miniforge) (or your favorite conda distribution).
-For more details on conda environments, [checkout the conda docs](https://conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html).
-First create/use any conda environment with `bioimageio.core>0.9.6` in it:
+If the model has custom dependencies or you are unsure which framework it needs,
+the bioimageio CLI can create and test an environment from the model description.
+With [Miniforge](https://github.com/conda-forge/miniforge) or another conda distribution installed,
+create an environment for the CLI.
 
 ```bash
-conda create -n bioimageio -c conda-forge "bioimageio.core>0.9.6"
+conda create -n bioimageio -c conda-forge bioimageio.core
 conda activate bioimageio
 ```
 
-Choose a model source, e.g. a bioimage.io model id like "affable-shark" or a path/url to a bioimageio.yaml (often named rdf.yaml).
-Then use the bioimageio CLI (or [bioimageio.core.test_description][]) to test the model.
-Use runtime-env=as-described to test each available weight format in the recommended conda environment that is installed on the fly if necessary:
-
-<!-- TODO: execute during doc build -->
+Choose a model ID such as `affable-shark`, or a path or URL to a `bioimageio.yaml` or `rdf.yaml` file.
+Use `--runtime-env=as-described` to test the model's weight formats in their recommended conda environments.
 
 ```bash
 bioimageio test affable-shark --runtime-env=as-described
 ```
 
-The resulting report shows details of the tests performed in the respective conda environments.
-Inspecting the report, choose a conda environment that passed all tests.
-The conda environments will be named by the SHA-256 value of the generated conda environment.yaml, e.g. "95227f474ca45b024cf315edb4101e4919199d0a79ef5ff1eb474dc8ce1ec4d8".
-
-You may want to rename or clone your chosen conda environment:
+The report lists each test result and the conda environment used. Copy the environment name
+from a passing result and activate it. The name is the SHA-256 hash of the generated environment YAML.
 
 ```bash
-conda activate base
-conda rename -n 95227f474ca45b024cf315edb4101e4919199d0a79ef5ff1eb474dc8ce1ec4d8 bioimageio-affable-shark
-conda activate bioimageio-affable-shark
+conda activate "environment-name-from-report"
 ```
 
-## Test model+environment
+## Test a model in your active environment { #test-modelenvironment }
 
-Test a bioimageio compatible model, e.g. "affable-shark" in an active Python environment:
+With the required framework installed, run the model's tests in your current environment.
 
-```bash exec="1" source="console" result="ansi" width="200"
+```bash
 bioimageio test affable-shark
 ```
 
-To test your model replace the already published model identifier 'affabl-shark' with a local folder or path to a bioimageio.yaml file.
-Check out the [bioimageio.spec documentation](https://bioimage-io.github.io/spec-bioimage-io) for more information on the bioimage.io metadata description format.
+To test a local model, replace `affable-shark` with the path to its description file.
+The metadata format is documented in [bioimageio.spec](https://bioimage-io.github.io/spec-bioimage-io/).
 
-The Python equivalent would be:
+In Python, call [bioimageio.core.test_description][].
 
-```python exec="1" souce="console" result="ansi" width="300"
+```python
 from bioimageio.core import test_description
 
 summary = test_description("affable-shark")
 summary.display()
 ```
 
-## CLI: bioimageio predict
+## Predict from the CLI { #cli-bioimageio-predict }
 
-You can use the `bioimageio` Command Line Interface (CLI) provided by the `bioimageio.core` package to run prediction with a bioimageio compatible model in a [suitable Python environment](#finding-a-compatible-python-environment).
+Run predictions in a [compatible Python environment](#finding-a-compatible-python-environment).
 
 ```bash exec="1" source="console" result="ansi" width="200"
 bioimageio predict --help
 ```
 
-Create a local example and run prediction locally:
+Download the model's example inputs and run a prediction with them.
 
-```bash exec="1" source="console" result="ansi" width="200"
+```bash
 bioimageio predict affable-shark --example
 ```
 
-## Python: bioimageio.core.predict
+## Predict from Python { #python-bioimageiocorepredict }
 
-Here is a code snippet to get started deploying a model in Python using the test sample provided by the model description:
+Load the test sample provided by the model description and run a prediction.
 
 ```python
 from bioimageio.core import load_model_description, predict
 from bioimageio.core.digest_spec import get_test_input_sample
 
-model_descr = load_model_description("<model.yaml or model.zip path or URL>")
+model_descr = load_model_description("affable-shark")
 input_sample = get_test_input_sample(model_descr)
 output_sample = predict(model=model_descr, inputs=input_sample)
 ```
 
-### Python: predict your own data
+### Predict on your own data { #python-predict-your-own-data }
+
+For a model with one input tensor, pass the path to your image directly.
 
 ```python
 from bioimageio.core.digest_spec import create_sample_for_model
 
 input_sample = create_sample_for_model(
     model_descr,
-    inputs={{"raw": "<path to your input image>"}}
+    inputs="path/to/input.tiff",
 )
 output_sample = predict(model=model_descr, inputs=input_sample)
 ```
 
-### Python: prediction options
+For models with multiple input tensors, pass a dictionary that maps each input tensor ID
+in the model description to its image path.
 
-For model inference from within Python these options are available:
+### Prediction options { #python-prediction-options }
 
-- [bioimageio.core.predict][] to run inference on a single sample/image.
-- [bioimageio.core.predict_many][] to run inference on a set of samples.
-- [bioimageio.core.create_prediction_pipeline][] for reusing the instatiated model and more fine-grain control over the inference process this function creates a suitable [bioimageio.core.PredictionPipeline][] for more advanced use.
+- Use [bioimageio.core.predict][] for one sample.
+- Use [bioimageio.core.predict_many][] for multiple samples.
+- Use [bioimageio.core.create_prediction_pipeline][] to reuse a loaded model and control how inference runs.
 
-## Other bioimageio.core functionality
+When you pass an open prediction pipeline to `predict`, compute the result with
+`output_sample.as_numpy()` before closing the pipeline.
 
-### CLI: bioimageio commands
+## More resources { #other-bioimageiocore-functionality }
 
-To get an overview of available commands:
+### CLI commands { #cli-bioimageio-commands }
 
-```bash exec="1" source="console" result="ansi" width="200"
-bioimageio --help
-```
+See the [CLI guide](cli.md) for all commands and configuration options.
 
-### Python: API docs
+### Python API { #python-api-docs }
 
-See [bioimageio.core][].
+See the [API reference](api/index.md) for Python functions and classes.

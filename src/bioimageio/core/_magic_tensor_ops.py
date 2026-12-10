@@ -4,7 +4,7 @@
 # TODO: test these magic methods
 import operator
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 from typing_extensions import Self
 from xarray.core import nputils
@@ -20,9 +20,11 @@ else:
         from xarray.core import ops
 
 
-class MagicTensorOpsMixin:
+_Compatible = TypeVar("_Compatible")
+
+
+class MagicTensorOpsMixin(Generic[_Compatible]):
     __slots__ = ()
-    _Compatible = Any
 
     def _binary_op(
         self,

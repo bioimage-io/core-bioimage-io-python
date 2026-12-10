@@ -1,20 +1,26 @@
 from pathlib import Path
 from typing import Literal
+from unittest.mock import Mock
 
+import dask.array as da
 import numpy as np
 import pytest
+from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
 from loguru import logger
 from numpy.typing import NDArray
 
 from bioimageio.core import Tensor, __version__
 from bioimageio.core._resource_tests import evaluate_mismatched_elements
 from bioimageio.spec import InvalidDescr, ValidationContext
+from tests.utils import model_sha256
 
 
 def test_error_for_wrong_shape(stardist_wrong_shape: str):
     from bioimageio.core._resource_tests import test_model
 
-    summary = test_model(stardist_wrong_shape)
+    summary = test_model(
+        stardist_wrong_shape, sha256=model_sha256(stardist_wrong_shape)
+    )
     expected_error_message = (
         "Shape (1, 512, 512, 33) of test output 0 'output' does not match output shape description: "
         "ImplicitOutputShape(reference_tensor='input', "
@@ -26,7 +32,9 @@ def test_error_for_wrong_shape(stardist_wrong_shape: str):
 def test_error_for_wrong_shape2(stardist_wrong_shape2: str):
     from bioimageio.core._resource_tests import test_model
 
-    summary = test_model(stardist_wrong_shape2)
+    summary = test_model(
+        stardist_wrong_shape2, sha256=model_sha256(stardist_wrong_shape2)
+    )
     expected_error_message = (
         "Shape (1, 512, 512, 1) of test input 0 'input' does not match input shape description: "
         "ParameterizedInputShape(min=[1, 80, 80, 1], step=[0, 17, 17, 0])."
@@ -38,15 +46,112 @@ def test_test_model(any_model: str):
     from bioimageio.core._resource_tests import test_model
 
     with ValidationContext(raise_errors=True):
-        summary = test_model(any_model)
+        summary = test_model(any_model, sha256=model_sha256(any_model))
 
     assert summary.status == "passed", summary.display()
+
+
+@pytest.mark.parametrize(("halo", "max_objects"), [(0, 3), (1, 3), (0, 2)])
+def test_data_dependent_output(tmp_path: Path, halo: int, max_objects: int):
+    from bioimageio.core import AxisId, Sample, create_prediction_pipeline
+    from bioimageio.core._resource_tests import test_model
+    from bioimageio.spec.common import FileDescr
+    from bioimageio.spec.model import v0_5
+
+    _ = pytest.importorskip("torch")
+    import torch
+
+    def select_positive_rows(image: torch.Tensor) -> torch.Tensor:
+        return image[image[:, 0] > 0]
+
+    data = np.arange(1, 33, dtype=np.float32).reshape(4, 8)
+    data[::2] *= -1
+    # The smallest parameterized test crop starts here, so it selects an extra row.
+    data[0, 2] *= -1
+    expected = data[1::2]
+    weights = tmp_path / "model.pt"
+    torch.jit.script(select_positive_rows).save(str(weights), {})
+    np.save(tmp_path / "input.npy", data)
+    np.save(tmp_path / "output.npy", expected)
+
+    input_id, output_id = v0_5.TensorId("input"), v0_5.TensorId("output")
+    x, y, objects = AxisId("x"), AxisId("y"), AxisId("objects")
+    x_size = v0_5.SizeReference(tensor_id=input_id, axis_id=x)
+    model = v0_5.ModelDescr(
+        type="model",
+        format_version=v0_5.ModelDescr.implemented_format_version,
+        name="Select positive rows",
+        inputs=[
+            v0_5.InputTensorDescr(
+                id=input_id,
+                axes=[
+                    v0_5.SpaceInputAxis(id=y, size=4, concatenable=False),
+                    v0_5.SpaceInputAxis(
+                        id=x,
+                        size=v0_5.ParameterizedSize(min=4, step=2),
+                        concatenable="applicable",
+                    ),
+                ],
+                test_tensor=FileDescr(source=tmp_path / "input.npy"),
+            )
+        ],
+        outputs=[
+            v0_5.OutputTensorDescr(
+                id=output_id,
+                axes=[
+                    v0_5.IndexOutputAxis(
+                        id=objects, size=v0_5.DataDependentSize(min=1, max=max_objects)
+                    ),
+                    v0_5.SpaceOutputAxisWithHalo(id=x, size=x_size, halo=halo)
+                    if halo
+                    else v0_5.SpaceOutputAxis(id=x, size=x_size),
+                ],
+                test_tensor=FileDescr(source=tmp_path / "output.npy"),
+            )
+        ],
+        weights=v0_5.WeightsDescr(
+            torchscript=v0_5.TorchscriptWeightsDescr(
+                source=weights,
+                pytorch_version=v0_5.Version(torch.__version__.split("+")[0]),
+            )
+        ),
+    )
+
+    load = Mock(return_value=data)
+    lazy_data = da.from_delayed(delayed(load)(), shape=data.shape, dtype=data.dtype)
+    sample = Sample(
+        id="test", members={input_id: Tensor(lazy_data, dims=[y, x])}, stat={}
+    )
+    with create_prediction_pipeline(model, devices=["cpu"]) as pipeline:
+        output = pipeline.predict_without_blocking(sample).members[output_id]
+        load.assert_not_called()
+        assert np.isnan(output.sizes[objects])
+        assert output.sizes[x] == data.shape[1]
+        np.testing.assert_array_equal(output.as_numpy().to_numpy(), expected)
+        load.assert_called_once()
+
+        load.reset_mock()
+        blocked = pipeline.predict_with_fixed_blocking(
+            sample, input_block_shape={input_id: {x: 4}}
+        ).members[output_id]
+        load.assert_not_called()
+        np.testing.assert_array_equal(blocked.to_numpy(), expected)
+
+    summary = test_model(model, devices=["cpu"])
+    if max_objects == 2:
+        assert summary.status == "valid-format"
+        (error,) = [error for detail in summary.details for error in detail.errors]
+        assert "(diff: {'objects': 3})" in error.msg
+    else:
+        assert summary.status == "passed", summary.display()
 
 
 def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
     from bioimageio.core import load_description
 
-    model_descr = load_description(unet2d_nuclei_broad_model)
+    model_descr = load_description(
+        unet2d_nuclei_broad_model, sha256=model_sha256(unet2d_nuclei_broad_model)
+    )
     assert not isinstance(model_descr, InvalidDescr)
 
     # load again, which some users might end up doing
@@ -57,7 +162,11 @@ def test_loading_description_multiple_times(unet2d_nuclei_broad_model: str):
 def test_test_description_runtime_env(unet2d_nuclei_broad_model: str):
     from bioimageio.core._resource_tests import test_description
 
-    summary = test_description(unet2d_nuclei_broad_model, runtime_env="as-described")
+    summary = test_description(
+        unet2d_nuclei_broad_model,
+        runtime_env="as-described",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
+    )
 
     if summary.status != "passed":
         summary.display()
@@ -70,16 +179,16 @@ def test_test_description_runtime_env(unet2d_nuclei_broad_model: str):
             raise AssertionError(msg)
 
 
-def test_failed_reproducibility(unet2d_nuclei_broad_model: str, tmp_path: str):
+def test_failed_reproducibility(tiny_conv_model_with_onnx: str, tmp_path: Path):
     from bioimageio.core import load_model
     from bioimageio.core._resource_tests import test_model
     from bioimageio.spec.common import FileDescr
     from bioimageio.spec.utils import load_array, save_array
 
-    model = load_model(unet2d_nuclei_broad_model, format_version="latest")
+    model = load_model(tiny_conv_model_with_onnx, format_version="latest")
 
     # use corrupted test input to fail the reproducibility test
-    test_array_path = Path(tmp_path) / "input.npy"
+    test_array_path = tmp_path / "input.npy"
     assert model.inputs[0].test_tensor is not None
     test_array = load_array(model.inputs[0].test_tensor)
     save_array(test_array_path, np.zeros_like(test_array))
@@ -88,6 +197,13 @@ def test_failed_reproducibility(unet2d_nuclei_broad_model: str, tmp_path: str):
     summary = test_model(model)
 
     assert summary.status == "valid-format"
+    assert {
+        detail.loc[-1]
+        for detail in summary.details
+        if detail.status == "failed"
+        and detail.name.startswith("Reproduce test outputs")
+        and any("disagree with expected values" in error.msg for error in detail.errors)
+    } == {"onnx", "pytorch_state_dict", "torchscript"}
 
 
 def test_reproducibility_rejects_nan_output():

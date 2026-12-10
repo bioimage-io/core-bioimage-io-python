@@ -31,12 +31,17 @@ from .digest_spec import (
     TensorSource,
     get_input_halo,
     get_member_ids,
+    get_output_padding,
     get_output_tensor_metadata,
     get_tensor,
     transpose_sample_for_model,
 )
 from .proc_ops import Processing
-from .proc_setup import setup_pre_and_postprocessing
+from .proc_setup import (
+    apply_processing_ops,
+    get_optional_input_ids,
+    setup_pre_and_postprocessing,
+)
 from .sample import Sample
 from .stat_measures import Measure, MeasureValue, Stat
 from .tensor import Tensor
@@ -131,7 +136,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             The sample's tensor shapes have to match the model's input tensor description.
-            If that is not the case, consider `predict_sample_with_blocking`
+            If that is not the case, consider `predict_with_blocking`.
 
         Args:
             sample: input sample
@@ -172,7 +177,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             The sample's tensor shapes have to match the model's input tensor description.
-            If that is not the case, consider `predict_sample_with_blocking`
+            If that is not the case, consider `predict_with_blocking`.
 
         Args:
             sample: input sample
@@ -288,7 +293,7 @@ class _PredictionPipelineBase(ABC):
 
         Note:
             - `input_block_shape` is expected to be a valid input shape for the model.
-            - Use `predict_sample_with_blocking` if you want to control block sizes via generic block size parameters rather than fixed block shapes.
+            - Use `predict_with_blocking` to control block sizes using block size parameters.
 
         Args:
             sample: The sample to predict on.
@@ -390,6 +395,7 @@ class PredictionPipeline(_PredictionPipelineBase):
             )
 
         self.name = name
+        self._optional_input_ids = get_optional_input_ids(model_description)
         # split preprocessing into samplewise and blockwise. samplewise preprocessing is all preprocessing up to including the last samplewise operator, blockwise preprocessing are the remaining blockwise operators.
         # I.e. some samplewise preprocessing may be a blockwise op (at some point followed by a samplewise op).
         self._samplewise_preprocessing: list[
@@ -428,6 +434,7 @@ class PredictionPipeline(_PredictionPipelineBase):
         return bool(self._samplewise_postprocessing)
 
     def apply_input_padding(self, sample: Sample) -> None:
+        """Pad `sample` in-place by the model's input halo (recorded in `Tensor.padding`)."""
         padded_sample = sample.pad(
             pad_width=self._default_input_halo, mode=self._pad_mode
         )
@@ -444,16 +451,18 @@ class PredictionPipeline(_PredictionPipelineBase):
 
         Note: This skips all blockwise preprocessing steps after the last samplewise operator.
         """
-        for op in self._samplewise_preprocessing:
-            op(sample)
+        apply_processing_ops(
+            self._samplewise_preprocessing, sample, self._optional_input_ids
+        )
 
     def apply_blockwise_preprocessing(self, sample: Sample, /) -> None:
         """Apply blockwise preprocessing operators that follow the last samplewise preprocessing operator in-place.
 
         Note: This skips all preprocessing operators up to and including the last samplewise one.
         """
-        for op in self._blockwise_preprocessing:
-            op(sample)
+        apply_processing_ops(
+            self._blockwise_preprocessing, sample, self._optional_input_ids
+        )
 
     def apply_postprocessing(self, sample: Sample) -> None:
         """Apply all postprocessing in-place, also may updates samples stats"""
@@ -477,15 +486,9 @@ class PredictionPipeline(_PredictionPipelineBase):
             op(sample)
 
     def apply_output_cropping(self, sample: Sample) -> None:
+        """Crop the model's output halo from `sample` in-place (reduces `Tensor.padding`)."""
         sample.members = {
-            m: t
-            if m not in self._default_output_halo
-            else t[
-                {
-                    a: slice(h.left, t.tagged_shape[a] + -h.right)
-                    for a, h in self._default_output_halo[m].items()
-                }
-            ]
+            m: t.crop_halo(self._default_output_halo.get(m))
             for m, t in sample.members.items()
         }
 
@@ -540,7 +543,7 @@ class PredictionPipeline(_PredictionPipelineBase):
         output_members = {
             k: v for k, v in self._forward(sample.members).items() if v is not None
         }
-
+        self._set_output_padding(output_members, sample.members)
         output = Sample(members=output_members, stat=sample.stat, id=sample.id)
         if not skip_postprocessing:
             self.apply_postprocessing(output)
@@ -564,8 +567,7 @@ class PredictionPipeline(_PredictionPipelineBase):
 
         Note:
             - `input_block_shape` is expected to be a valid input shape for the model.
-            - Use `predict_sample_with_blocking` if you want to control block sizes via generic block size parameters
-              rather than fixed block shapes.
+            - Use `predict_with_blocking` to control block sizes using block size parameters.
             - Postprocessing may only be complete for the final sample (if samplewise postprocessing steps are included
               in the pipeline), intermediate samples may have some (blockwise applicable) postprocessing steps applied.
 
@@ -589,6 +591,7 @@ class PredictionPipeline(_PredictionPipelineBase):
             chunk_shape=settings.processing_chunk_min_bytes,
             block_shape=block_shape,
         )
+        self._set_output_padding(output_members, sample.members)
         sample = Sample(id=sample.id, members=output_members, stat=sample.stat)
 
         if not skip_postprocessing:
@@ -598,6 +601,16 @@ class PredictionPipeline(_PredictionPipelineBase):
             self.apply_output_cropping(sample)
 
         return sample
+
+    def _set_output_padding(
+        self, outputs: PerMember[Tensor], inputs: PerMember[Tensor]
+    ) -> None:
+        """Set `Tensor.padding` of `outputs` mapped from the padding of `inputs`."""
+        output_padding = get_output_padding(
+            self._model_descr, {m: t.padding for m, t in inputs.items()}
+        )
+        for m, t in outputs.items():
+            t.padding = output_padding.get(m, {})
 
     def _forward(self, inputs: PerMember[Tensor]) -> PerMember[Tensor | None]:
         outputs = self._adapter.forward(inputs)
@@ -746,8 +759,7 @@ def create_prediction_pipeline(
         weight_format: deprecated in favor of **weights_format**
         weights_format: (optional) Use a specific **weights_format** rather than
             choosing one automatically.
-            A corresponding `bioimageio.core.model_adapters.ModelAdapter` will be
-            created to run inference with the **bioimageio_model**.
+            The pipeline uses the backend for the selected weight format.
         dataset_for_initial_statistics: (optional) If preprocessing steps require input
             dataset statistics, **dataset_for_initial_statistics** allows you to
             specify a dataset from which these statistics are computed. Required when
@@ -759,7 +771,7 @@ def create_prediction_pipeline(
             explicitly allows starting without initial dataset statistics.
         fixed_dataset_statistics: (optional) Precomputed dataset (and optionally sample) statistics.
             Any included sample statistics will not be calculated on the fly and it is the callers
-            responsibility to use samples with the corresponding statistics availble in `sample.stat`.
+            responsibility to use samples with the corresponding statistics available in `sample.stat`.
         model_adapter: (optional) Allows you to use a custom **model_adapter** instead
             of creating one according to the present/selected **weights_format**.
         ns: deprecated in favor of **default_blocksize_parameter**
@@ -885,7 +897,7 @@ def create_remote_prediction_pipeline(
         server_type: The type of the remote server to connect to. Currently only "gradio" is supported.
         precomputed_statistics: Precomputed dataset (and optionally sample) statistics.
             Any included sample statistics will not be calculated on the fly and it is the callers
-            responsibility to use samples with the corresponding statistics availble in `sample.stat`.
+            responsibility to use samples with the corresponding statistics available in `sample.stat`.
         default_blocksize_parameter: Allows to control the default block size with a single parameter for blockwise predictions. (not all models support this)
         default_batch_size: Default batch size to use
     """

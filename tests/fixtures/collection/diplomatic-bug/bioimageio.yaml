@@ -1,0 +1,54 @@
+format_version: 0.5.0
+type: model
+name: Dummy diplomatic bug
+description: Optional prompts determine the number of masks and scores alongside a fixed-size embedding.
+authors: [{name: BioImage.IO}]
+license: MIT
+documentation: README.md
+inputs:
+  - id: image
+    axes:
+      - {type: batch, size: 1}
+      - {type: channel, channel_names: [red, green, blue]}
+      - {type: space, id: y, size: {min: 4, step: 2}}
+      - {type: space, id: x, size: {min: 4, step: 2}}
+    data: {type: uint8}
+    test_tensor: {source: input.npy}
+  - id: box_prompts
+    axes:
+      - type: batch
+      - {type: index, id: object, size: {min: 1, step: 1}}
+      - {type: channel, channel_names: [h, w, x, y]}
+    optional: true
+    data: {type: int64}
+    test_tensor: {source: box_prompts.npy}
+outputs:
+  - id: masks
+    axes:
+      - {type: batch, size: 1}
+      - {type: index, id: object, size: {}}
+      - {type: channel, channel_names: [mask]}
+      - {type: space, id: y, size: {tensor_id: image, axis_id: y}}
+      - {type: space, id: x, size: {tensor_id: image, axis_id: x}}
+    data: {type: uint8}
+    test_tensor: {source: masks.npy}
+  - id: scores
+    axes:
+      - {type: batch, size: 1}
+      - {type: index, id: object, size: {}}
+      - {type: channel, channel_names: [score]}
+    data: {type: float32}
+    test_tensor: {source: scores.npy}
+  - id: embeddings
+    axes:
+      - {type: batch, size: 1}
+      - {type: channel, channel_names: [embedding]}
+      - {type: space, id: y, size: 2}
+      - {type: space, id: x, size: 2}
+    data: {type: float32}
+    test_tensor: {source: embeddings.npy}
+weights:
+  pytorch_state_dict:
+    source: weights.pth
+    architecture: {source: model.py, callable: Model}
+    pytorch_version: 2.10.0

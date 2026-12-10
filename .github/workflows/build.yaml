@@ -21,50 +21,12 @@ defaults:
     shell: bash -el {0}
 
 jobs:
-  populate-cache:
-    runs-on: ubuntu-latest
-    outputs:
-      cache-key: ${{steps.cache-key.outputs.cache-key}}-0
-    steps:
-      - name: Get Date
-        id: get-date
-        run: |
-          echo "date=$(date +'%Y-%b')"
-          echo "date=$(date +'%Y-%b')" >> $GITHUB_OUTPUT
-      - id: cache-key
-        run: echo "cache-key=test-${{steps.get-date.outputs.date}}" >> $GITHUB_OUTPUT
-      - uses: actions/cache/restore@v4
-        id: look-up
-        with:
-          path: bioimageio_cache
-          key: ${{steps.cache-key.outputs.cache-key}}
-          lookup-only: true
-      - uses: actions/checkout@v4
-        if: steps.look-up.outputs.cache-hit != 'true'
-      - uses: ./.github/actions/max_disk_space
-        if: steps.look-up.outputs.cache-hit != 'true'
-      - uses: actions/cache@v4
-        if: steps.look-up.outputs.cache-hit != 'true'
-        with:
-          path: bioimageio_cache
-          key: ${{steps.cache-key.outputs.cache-key}}
-      - uses: actions/setup-python@v6
-        if: steps.look-up.outputs.cache-hit != 'true'
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      - name: Install dependencies
-        if: steps.look-up.outputs.cache-hit != 'true'
-        run: |
-          pip install -e .[dev]
-      - run: pytest --disable-pytest-warnings tests/test_bioimageio_collection.py::test_rdf_format_to_populate_cache
-        if: steps.look-up.outputs.cache-hit != 'true'
-        env:
-          BIOIMAGEIO_POPULATE_CACHE: '1'
-          BIOIMAGEIO_CACHE_PATH: bioimageio_cache
   test:
-    needs: populate-cache
     runs-on: ubuntu-latest
+    env:
+      BIOIMAGEIO_CACHE_PATH: bioimageio_cache
+    outputs:
+      bioimageio-cache-key: ${{steps.cache-key.outputs.key}}
     strategy:
       fail-fast: false
       matrix:
@@ -74,7 +36,7 @@ jobs:
           - python-version: '3.11'
             numpy-version: 2
           - python-version: '3.12'
-            numpy-version: 1
+            numpy-version: 2
             spec-from-main: true
           - python-version: '3.13'
             numpy-version: 2
@@ -89,7 +51,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/max_disk_space
+      # - uses: ./.github/actions/max_disk_space  # re-enable if we run out of disk space
       - uses: actions/setup-python@v6
         with:
           python-version: ${{matrix.python-version}}
@@ -108,22 +70,53 @@ jobs:
         run: |
           pip uninstall -y bioimageio.spec
           pip install git+https://github.com/bioimage-io/spec-bioimage-io.git@main
-      - name: Restore bioimageio cache ${{needs.populate-cache.outputs.cache-key}}
+      - id: cache-key
+        run: echo "key=bioimageio-test-v1-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Restore bioimageio cache
+        id: bioimageio-cache
         uses: actions/cache/restore@v4
         with:
-          path: bioimageio_cache
-          key: ${{needs.populate-cache.outputs.cache-key}}
+          path: |
+            bioimageio_cache
+            ~/.keras/models/StarDist2D/*/*.zip
+            ~/.keras/models/StarDist3D/*/*.zip
+          key: ${{steps.cache-key.outputs.key}}
+      - name: Prepare Cellpose weights
+        if: matrix.run-expensive-tests
+        run: |
+          export CELLPOSE_LOCAL_MODELS_PATH="$RUNNER_TEMP/cellpose-models"
+          python - <<'PY'
+          import os
+          from hashlib import file_digest
+          from pathlib import Path
+          from shutil import copyfileobj
+
+          from bioimageio.spec.utils import get_reader
+          from tests.utils import CPSAM_SHA256, CPSAM_URL
+
+          # The reference model and the exported model use the same checkpoint.
+          checkpoint = Path(os.environ["CELLPOSE_LOCAL_MODELS_PATH"]) / "cpsam"
+          checkpoint.parent.mkdir(parents=True, exist_ok=True)
+          with checkpoint.open("wb") as target:
+              copyfileobj(get_reader(CPSAM_URL, sha256=CPSAM_SHA256), target)
+          with checkpoint.open("rb") as source:
+              if file_digest(source, "sha256").hexdigest() != CPSAM_SHA256:
+                  raise ValueError("Cellpose checkpoint checksum mismatch")
+          PY
+          printf 'CELLPOSE_LOCAL_MODELS_PATH=%s\n' "$CELLPOSE_LOCAL_MODELS_PATH" >> "$GITHUB_ENV"
       - name: pytest
         run: pytest --cov bioimageio.core --cov-append --capture no --disable-pytest-warnings
         env:
-          BIOIMAGEIO_CACHE_PATH: bioimageio_cache
           RUN_EXPENSIVE_TESTS: ${{ matrix.run-expensive-tests && 'true' || 'false' }}
-      - name: Save bioimageio cache ${{needs.populate-cache.outputs.cache-key}}
-        if: matrix.save-cache
+      - name: Save bioimageio cache
+        if: matrix.save-cache && steps.bioimageio-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: bioimageio_cache
-          key: ${{needs.populate-cache.outputs.cache-key}}
+          path: |
+            bioimageio_cache
+            ~/.keras/models/StarDist2D/*/*.zip
+            ~/.keras/models/StarDist3D/*/*.zip
+          key: ${{steps.cache-key.outputs.key}}
 
       - run: cp .coverage .coverage.${{matrix.python-version}}-${{matrix.numpy-version}}
       - uses: actions/upload-artifact@v4
@@ -182,7 +175,7 @@ jobs:
           thresholdModified: 0.6
 
   conda-build:
-    needs: [populate-cache, test] # only so we run tests even if the pinned bioimageio.spec version is not yet published on conda-forge
+    needs: test # only so we run tests even if the pinned bioimageio.spec version is not yet published on conda-forge
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -204,10 +197,13 @@ jobs:
             pkgs/noarch
             pkgs/channeldata.json
           key: ${{ github.sha }}-packages
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
-          path: bioimageio_cache
-          key: ${{needs.populate-cache.outputs.cache-key}}
+          path: |
+            bioimageio_cache
+            ~/.keras/models/StarDist2D/*/*.zip
+            ~/.keras/models/StarDist3D/*/*.zip
+          key: ${{needs.test.outputs.bioimageio-cache-key}}
       - name: linux conda build test
         shell: bash -l {0}
         run: |
@@ -246,7 +242,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - uses: ./.github/actions/max_disk_space
+      # - uses: ./.github/actions/max_disk_space  # re-enable if we run out of disk space
       - uses: actions/download-artifact@v4
         with:
           name: coverage-summary

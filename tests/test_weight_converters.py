@@ -7,13 +7,16 @@ import pytest
 
 from bioimageio.spec import load_model_description
 from bioimageio.spec.model import v0_5
+from tests.utils import model_sha256
 
 
 def test_pytorch_to_torchscript(any_torch_model, tmp_path):
     from bioimageio.core import test_model
     from bioimageio.core.weight_converters.pytorch_to_torchscript import convert
 
-    model_descr = load_model_description(any_torch_model, perform_io_checks=False)
+    model_descr = load_model_description(
+        any_torch_model, perform_io_checks=False, sha256=model_sha256(any_torch_model)
+    )
     if model_descr.implemented_format_version_tuple[:2] == (0, 4):
         pytest.skip("cannot convert to old 0.4 format")
 
@@ -36,7 +39,9 @@ def test_pytorch_to_onnx(convert_to_onnx, tmp_path):
     from bioimageio.core import test_model
     from bioimageio.core.weight_converters.pytorch_to_onnx import convert
 
-    model_descr = load_model_description(convert_to_onnx, format_version="latest")
+    model_descr = load_model_description(
+        convert_to_onnx, format_version="latest", sha256=model_sha256(convert_to_onnx)
+    )
     out_path = tmp_path / "weights.onnx"
     opset_version = 18
     ret_val = convert(
@@ -59,7 +64,9 @@ def test_torchscript_to_onnx(unet2d_nuclei_broad_model, tmp_path):
     from bioimageio.core.weight_converters.torchscript_to_onnx import convert
 
     model_descr = load_model_description(
-        unet2d_nuclei_broad_model, format_version="latest"
+        unet2d_nuclei_broad_model,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
     )
     out_path = tmp_path / "weights.onnx"
     opset_version = 18
@@ -85,7 +92,9 @@ def test_keras_to_tensorflow(any_keras_model: Path, tmp_path: Path):
     from bioimageio.core.weight_converters.keras_to_tensorflow import convert
 
     out_path = tmp_path / "weights.zip"
-    model_descr = load_model_description(any_keras_model)
+    model_descr = load_model_description(
+        any_keras_model, sha256=model_sha256(any_keras_model)
+    )
     ret_val = convert(model_descr, out_path)
 
     assert out_path.exists()

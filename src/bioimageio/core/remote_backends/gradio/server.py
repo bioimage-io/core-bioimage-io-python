@@ -10,7 +10,10 @@ from pydantic import TypeAdapter
 
 import bioimageio.core
 from bioimageio.core import Stat
-from bioimageio.core._description_serializer import DescriptionSerializer
+from bioimageio.core._description_serializer import (
+    DescriptionSerializer,
+    description_load_lock,
+)
 from bioimageio.core._utils.type_hints import NestedList
 from bioimageio.core.axis import AxisSize, PerAxis
 from bioimageio.core.backends import create_model_adapter
@@ -193,7 +196,10 @@ def _get_model(
             )
         return ret
     else:
-        return load_model_description(model, sha256=Sha256(sha256) if sha256 else None)
+        with description_load_lock:
+            return load_model_description(
+                model, sha256=Sha256(sha256) if sha256 else None
+            )
 
 
 def root():

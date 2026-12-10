@@ -1,0 +1,40 @@
+format_version: 0.5.4
+type: model
+name: Dummy ambitious sloth
+description: Fixed-size 2D input with percentile scaling and a smaller 3D output.
+authors: [{name: BioImage.IO}]
+license: MIT
+documentation: README.md
+inputs:
+  - id: lf
+    axes:
+      - {type: batch, size: 1}
+      - {type: channel, channel_names: [intensity]}
+      - {type: space, id: y, size: 8, concatenable: false}
+      - {type: space, id: x, size: 10, concatenable: false}
+    preprocessing:
+      - id: scale_range
+        kwargs: {axes: [y, x], min_percentile: 0.0, max_percentile: 100.0}
+    test_tensor: {source: input.npy}
+outputs:
+  - id: prediction
+    axes:
+      - {type: batch, size: 1}
+      - {type: channel, channel_names: [intensity]}
+      - {type: space, id: z, size: 2}
+      - {type: space, id: y, size: 4}
+      - {type: space, id: x, size: 5}
+    test_tensor: {source: output.npy}
+weights:
+  onnx:
+    source: weights.onnx
+    parent: pytorch_state_dict
+    opset_version: 17
+  pytorch_state_dict:
+    source: weights.pth
+    architecture: {source: model.py, callable: Model}
+    pytorch_version: 2.10.0
+  torchscript:
+    source: weights.pt
+    parent: pytorch_state_dict
+    pytorch_version: 2.10.0

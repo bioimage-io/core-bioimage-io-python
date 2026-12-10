@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from bioimageio.core.axis import AxisId
-from bioimageio.core.common import MemberId, SampleId
+from bioimageio.core.common import MemberId, PadWidth, SampleId
 from bioimageio.core.proc_ops import (
     AddKnownDatasetStats,
     Clip,
@@ -85,6 +85,20 @@ def test_json_round_trip(sample_id: SampleId, lazy: bool):
     payload = cast(SerializedSampleBlock, json.loads(json.dumps(serialized)))
     restored = GradioSampleSerializer.deserialize_sample(payload)
     assert_same_sample(restored, sample)
+
+
+def test_padding_round_trip():
+    sample = make_sample("sample").pad(
+        {MemberId("raw"): {AxisId("y"): (1, 2), AxisId("x"): 3}}, mode="symmetric"
+    )
+    assert sample.padding
+    serialized = GradioSampleSerializer.serialize_sample(sample)
+    payload = cast(SerializedSampleBlock, json.loads(json.dumps(serialized)))
+    restored = GradioSampleSerializer.deserialize_sample(payload)
+    assert_same_sample(restored, sample)
+    assert restored.padding == {
+        MemberId("raw"): {AxisId("y"): PadWidth(1, 2), AxisId("x"): PadWidth(3, 3)}
+    }
 
 
 def test_file_paths():

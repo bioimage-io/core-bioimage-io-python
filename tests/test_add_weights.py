@@ -18,11 +18,10 @@ from bioimageio.spec.model.v0_5 import WeightsFormat
 def test_add_weights(
     source_format: WeightsFormat,
     target_format: WeightsFormat,
-    unet2d_nuclei_broad_model: str,
+    tiny_conv_model: str,
     tmp_path: Path,
-    request: pytest.FixtureRequest,
 ):
-    model = load_model_description(unet2d_nuclei_broad_model, format_version="latest")
+    model = load_model_description(tiny_conv_model, format_version="latest")
     assert source_format in model.weights.available_formats, (
         "source format not found in model"
     )

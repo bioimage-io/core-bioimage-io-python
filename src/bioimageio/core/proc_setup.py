@@ -9,7 +9,8 @@ from typing_extensions import assert_never
 
 from bioimageio.spec.model import AnyModelDescr, v0_4, v0_5
 
-from ._op_base import Operator
+from ._op_base import Operator, SimpleBlockwiseOperator, SimpleSamplewiseOperator
+from .common import MemberId
 from .digest_spec import get_member_id
 from .proc_ops import (
     AddKnownDatasetStats,
@@ -48,13 +49,43 @@ class _ProcessingCallables(NamedTuple):
 
 
 class _ApplyProcs:
-    def __init__(self, procs: Sequence[Processing]):
+    def __init__(
+        self,
+        procs: Sequence[Processing],
+        optional_input_ids: frozenset[MemberId] = frozenset(),
+    ):
         super().__init__()
         self._procs = procs
+        self._optional_input_ids = optional_input_ids
 
     def __call__(self, sample: Sample) -> None:
-        for op in self._procs:
-            op(sample)
+        apply_processing_ops(self._procs, sample, self._optional_input_ids)
+
+
+def get_optional_input_ids(model: AnyModelDescr) -> frozenset[MemberId]:
+    return frozenset(
+        ipt.id
+        for ipt in model.inputs
+        if isinstance(ipt, v0_5.InputTensorDescr) and ipt.optional
+    )
+
+
+def apply_processing_ops(
+    ops: Iterable[Operator], sample: Sample, optional_input_ids: frozenset[MemberId]
+) -> None:
+    for op in ops:
+        if isinstance(op, (SimpleBlockwiseOperator, SimpleSamplewiseOperator)):
+            if op.input in optional_input_ids and op.input not in sample.members:
+                continue
+        elif isinstance(op, UpdateStats):
+            measures = op.calculator_reference.measures
+            if measures and all(
+                m.member_id in optional_input_ids and m.member_id not in sample.members
+                for m in measures
+            ):
+                continue
+
+        op(sample)
 
 
 def get_pre_and_postprocessing(
@@ -74,7 +105,9 @@ def get_pre_and_postprocessing(
         fixed_dataset_stats=fixed_dataset_stats,
         dataset_fits_in_memory=dataset_fits_in_memory,
     )
-    return _ProcessingCallables(_ApplyProcs(setup.pre), _ApplyProcs(setup.post))
+    return _ProcessingCallables(
+        _ApplyProcs(setup.pre, get_optional_input_ids(model)), _ApplyProcs(setup.post)
+    )
 
 
 def setup_pre_and_postprocessing(
@@ -95,18 +128,25 @@ def setup_pre_and_postprocessing(
     post_required = _get_required_measures(post) - prep_required
     fixed_stats = fixed_dataset_stats or {}
 
-    stages: dict[tuple[Operator, ...], tuple[int, set[Measure]]] = {}
+    optional_input_ids = get_optional_input_ids(model)
+    stages: dict[
+        tuple[tuple[Operator, ...], MemberId | None], tuple[int, set[Measure]]
+    ] = {}
     for i, proc in enumerate(prep):
         for measure in proc.get_required_measures():
             if measure in fixed_stats:
                 continue
-            applied_ops = measure.preceding_ops
-            if applied_ops in stages:
-                first_i, measures = stages[applied_ops]
+            # Keep each optional member's statistics in a stage that can be skipped.
+            optional_id = (
+                measure.member_id if measure.member_id in optional_input_ids else None
+            )
+            stage = (measure.preceding_ops, optional_id)
+            if stage in stages:
+                first_i, measures = stages[stage]
                 measures.add(measure)
-                stages[applied_ops] = (min(first_i, i), measures)
+                stages[stage] = (min(first_i, i), measures)
             else:
-                stages[applied_ops] = (i, {measure})
+                stages[stage] = (i, {measure})
 
     missing_post_stats = {
         measure for measure in post_required if measure not in fixed_stats
@@ -130,12 +170,12 @@ def setup_pre_and_postprocessing(
     pre: list[Processing] = list(initial_pre)
     initial_stats: dict[Measure, MeasureValue] = {}
 
-    stages_by_index: dict[int, list[tuple[tuple[Operator, ...], set[Measure]]]] = {}
-    for applied_ops, (i, measures) in stages.items():
-        stages_by_index.setdefault(i, []).append((applied_ops, measures))
+    stages_by_index: dict[int, list[tuple[MemberId | None, set[Measure]]]] = {}
+    for (_, optional_id), (i, measures) in stages.items():
+        stages_by_index.setdefault(i, []).append((optional_id, measures))
 
     for i, proc in enumerate(prep):
-        for applied_ops, measures in stages_by_index.get(i, []):
+        for optional_id, measures in stages_by_index.get(i, []):
             dataset_measures = {
                 measure
                 for measure in measures
@@ -147,10 +187,14 @@ def setup_pre_and_postprocessing(
                     dataset_fits_in_memory=dataset_fits_in_memory,
                 )
                 for original_sample in initial_dataset:
+                    if (
+                        optional_id is not None
+                        and optional_id not in original_sample.members
+                    ):
+                        continue
                     sample = original_sample.copy(deep=False)
                     sample.stat = dict(sample.stat)
-                    for op in initial_pre:
-                        op(sample)
+                    apply_processing_ops(initial_pre, sample, optional_input_ids)
                     initial_stats_calc.update(sample)
 
                 stage_stats = initial_stats_calc.finalize()
@@ -249,7 +293,7 @@ def setup_pre_and_postprocessing(
             by_applied_ops: dict[tuple[Operator, ...], set[Measure]] = {}
             for measure in required:
                 by_applied_ops.setdefault(measure.preceding_ops, set()).add(measure)
-            for applied_ops, measures in by_applied_ops.items():
+            for measures in by_applied_ops.values():
                 post_with_stats.append(
                     UpdateStats(
                         StatsCalculator(

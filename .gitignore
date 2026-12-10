@@ -20,6 +20,7 @@ docs/api/
 dogfood/
 example/**/output/
 output.zip
+output/
 pkgs/
 site/
 # tests/logs/

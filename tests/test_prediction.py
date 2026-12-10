@@ -24,6 +24,7 @@ from bioimageio.core.digest_spec import (
 )
 from bioimageio.spec import AnyModelDescr
 from bioimageio.spec.model import v0_4, v0_5
+from tests.utils import model_sha256
 
 
 def _assert_equal_samples(actual: Sample, expected: Sample) -> None:
@@ -60,7 +61,9 @@ class Prep(NamedTuple):
 
 @pytest.fixture(scope="module")
 def prep(any_model: str):
-    model = load_model(any_model, perform_io_checks=False)
+    model = load_model(
+        any_model, perform_io_checks=False, sha256=model_sha256(any_model)
+    )
     input_sample = get_test_input_sample(model)
     output_sample = get_test_output_sample(model)
     pp = create_prediction_pipeline(
@@ -228,7 +231,10 @@ def test_predict_save_output(prep: Prep, tmp_path: Path):
 
 def test_predict_z_as_batch(unet2d_nuclei_broad_model: str):
     model = load_model(
-        unet2d_nuclei_broad_model, perform_io_checks=False, format_version="latest"
+        unet2d_nuclei_broad_model,
+        perform_io_checks=False,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
     )
     assert [a.type for a in model.inputs[0].axes] == [
         "batch",
@@ -269,7 +275,10 @@ def test_transpose_sample_for_model_stacks_extra_z_to_batch(
     from bioimageio.core.tensor import MultiIndex
 
     model = load_model(
-        unet2d_nuclei_broad_model, perform_io_checks=False, format_version="latest"
+        unet2d_nuclei_broad_model,
+        perform_io_checks=False,
+        format_version="latest",
+        sha256=model_sha256(unet2d_nuclei_broad_model),
     )
     input_sample = get_test_input_sample(model)
 

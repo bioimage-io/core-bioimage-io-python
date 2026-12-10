@@ -1,0 +1,39 @@
+format_version: 0.4.10
+type: model
+name: Dummy chatty frog
+description: Legacy StarDist-style SavedModel with an ImageJ macro attachment.
+authors: [{name: BioImage.IO}]
+license: MIT
+documentation: README.md
+timestamp: '2026-01-01T00:00:00+00:00'
+attachments:
+  files: [stardist_postprocessing.ijm]
+inputs:
+  - name: input
+    axes: byxc
+    data_type: float32
+    shape:
+      min: [1, 4, 4, 3]
+      step: [0, 2, 2, 0]
+    preprocessing:
+      - name: scale_range
+        kwargs: {axes: yxc, min_percentile: 0.0, max_percentile: 100.0, mode: per_sample}
+outputs:
+  - name: output
+    axes: byxc
+    data_type: float32
+    halo: [0, 1, 1, 0]
+    shape:
+      reference_tensor: input
+      scale: [1.0, 1.0, 1.0, 0.0]
+      offset: [0, 0, 0, 16.5]
+test_inputs: [input.npy]
+test_outputs: [output.npy]
+config:
+  stardist:
+    config: {n_dim: 2, n_rays: 32, n_channel_in: 3, n_channel_out: 33}
+    postprocessing_macro: stardist_postprocessing.ijm
+weights:
+  tensorflow_saved_model_bundle:
+    source: saved_model.zip
+    tensorflow_version: 2.21.0

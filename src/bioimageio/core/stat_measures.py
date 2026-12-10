@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from ._op_base import Operator
+from ._utils.statistics import compute_mad
 from .axis import AxisId
 from .common import MemberId, PerMember, QuantileMethod
 from .tensor import Tensor
@@ -111,7 +112,7 @@ class SampleMean(_Mean, SampleMeasureBase, frozen=True):
     """The mean value of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.mean(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -135,7 +136,7 @@ class SampleStd(_Std, SampleMeasureBase, frozen=True):
     """The standard deviation of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.std(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -159,7 +160,7 @@ class SampleVar(_Var, SampleMeasureBase, frozen=True):
     """The variance of a single tensor"""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.var(dim=self.axes)
 
     def model_post_init(self, __context: Any, /):
@@ -170,6 +171,35 @@ class DatasetVar(_Var, DatasetMeasureBase, frozen=True):
     """The variance across multiple samples"""
 
     def model_post_init(self, __context: Any, /):  # TODO: turn into @model_validator
+        assert self.axes is None or AxisId("batch") in self.axes
+
+
+class _Mad(BaseModel, frozen=True):
+    name: Literal["mad"] = "mad"
+    axes: tuple[AxisId, ...] | None = None
+    """`axes` to reduce"""
+
+
+class SampleMad(_Mad, SampleMeasureBase, frozen=True):
+    """The median absolute deviation `median(|x - median(x)|)` of a single tensor.
+
+    Note:
+        Unscaled, i.e. without the factor 1.4826 that makes it consistent with the
+        standard deviation of normally distributed data.
+    """
+
+    def compute(self, sample: SampleLike) -> MeasureValue:
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
+        return compute_mad(tensor, self.axes)
+
+    def model_post_init(self, __context: Any, /):
+        assert self.axes is None or AxisId("batch") not in self.axes
+
+
+class DatasetMad(_Mad, DatasetMeasureBase, frozen=True):
+    """The median absolute deviation `median(|x - median(x)|)` across multiple samples (unscaled)"""
+
+    def model_post_init(self, __context: Any, /):
         assert self.axes is None or AxisId("batch") in self.axes
 
 
@@ -192,7 +222,7 @@ class SampleQuantile(_Quantile, SampleMeasureBase, frozen=True):
     See https://numpy.org/devdocs/reference/generated/numpy.quantile.html#numpy-quantile for details."""
 
     def compute(self, sample: SampleLike) -> MeasureValue:
-        tensor = sample.members[self.member_id]
+        tensor = sample.members[self.member_id].crop_padding(self.axes)
         return tensor.quantile(self.q, dim=self.axes, method=self.method)
 
     def model_post_init(self, __context: Any, /):
@@ -209,10 +239,12 @@ class DatasetQuantile(_Quantile, DatasetMeasureBase, frozen=True):
 
 
 SampleMeasure: TypeAlias = Annotated[
-    SampleMean | SampleStd | SampleVar | SampleQuantile, Discriminator("name")
+    SampleMean | SampleStd | SampleVar | SampleMad | SampleQuantile,
+    Discriminator("name"),
 ]
 DatasetMeasure: TypeAlias = Annotated[
-    DatasetMean | DatasetStd | DatasetVar | DatasetQuantile, Discriminator("name")
+    DatasetMean | DatasetStd | DatasetVar | DatasetMad | DatasetQuantile,
+    Discriminator("name"),
 ]
 Measure: TypeAlias = Annotated[SampleMeasure | DatasetMeasure, Discriminator("scope")]
 Stat: TypeAlias = dict[Measure, MeasureValue]
@@ -220,4 +252,5 @@ Stat: TypeAlias = dict[Measure, MeasureValue]
 MeanMeasure: TypeAlias = SampleMean | DatasetMean
 StdMeasure: TypeAlias = SampleStd | DatasetStd
 VarMeasure: TypeAlias = SampleVar | DatasetVar
+MadMeasure: TypeAlias = SampleMad | DatasetMad
 PercentileMeasure: TypeAlias = SampleQuantile | DatasetQuantile

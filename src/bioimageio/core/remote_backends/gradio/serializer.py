@@ -14,7 +14,7 @@ from ..._common_annotations import PerMemberAnno
 from ..._sample_serializer import SampleSerializer
 from ..._utils.type_hints import cast_and_assert
 from ...axis import AxisId
-from ...common import MemberId, SampleId
+from ...common import MemberId, PadWidth, SampleId
 from ...io import JsonValue, load_stat, save_tensor, serialize_stat
 from ...sample import Sample
 from ...stat_measures import AppliedOps
@@ -49,6 +49,7 @@ class _SerializableSampleBlock(BaseModel, frozen=True):
     serialized_stat: list[JsonValue]
     batch_indices: PerMemberAnno[dict[str, list[JsonValue]]] = {}
     applied_ops: AppliedOps
+    padding: PerMemberAnno[dict[AxisId, tuple[int, int]]] = {}
 
 
 SerializedSampleBlock = dict[str, JsonValue]
@@ -67,6 +68,11 @@ class GradioSampleSerializer(SampleSerializer[SerializedSampleBlock]):
             dims={m: t.dims for m, t in sample_block.members.items()},
             serialized_stat=serialize_stat(sample_block.stat),
             applied_ops=sample_block.applied_ops,
+            padding={
+                m: {a: (p.left, p.right) for a, p in t.padding.items()}
+                for m, t in sample_block.members.items()
+                if t.padding
+            },
             batch_indices={
                 m: {
                     str(name): index.get_level_values(i).tolist()
@@ -94,6 +100,9 @@ class GradioSampleSerializer(SampleSerializer[SerializedSampleBlock]):
             )
             for k, v in deserializable_sample.data.items()
         }
+        for member, padding in deserializable_sample.padding.items():
+            members[member].padding = {a: PadWidth(*p) for a, p in padding.items()}
+
         for member, index in deserializable_sample.batch_indices.items():
             members[member] = members[member].assign_batch_multi_index(
                 cast_and_assert(

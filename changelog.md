@@ -1,3 +1,26 @@
+### 0.12.1 (not yet released)
+
+- support `zero_mean_unit_variance` with `scale: mad`: new measures `SampleMad` and `DatasetMad`
+  (unscaled median absolute deviation; dataset MAD exact with `dataset_fits_in_memory=True`,
+  otherwise estimated as the mean of sample MADs). Like other statistics, they can be precomputed
+  and passed in (e.g. computed on a center region), see `fixed_dataset_statistics` of `create_prediction_pipeline`.
+- add `bioimageio.core.stardist_utils` module to native stardist models to bioimageio.
+- bump spec to 0.5.17.0
+- support `blockwise` flag of custom processing: `blockwise: false` creates a `CustomProcessingSamplewise` operator
+  that is applied to the whole sample (e.g. after output blocks are assembled).
+- rename `CustomProcessing` to `CustomProcessingBlockwise` and `SimpleOperator` to `SimpleBlockwiseOperator`
+  (and add `SimpleSamplewiseOperator`)
+  - apply `CustomProcessingBlockwise` with output halo (when used for custom postprocessing,
+   custom preprocessing is not specified in spec yet)
+- rename `Tensor.resize_to` to `Tensor.crop_or_pad_to` to avoid confusion with rescaling
+  (`Tensor.resize_to` is a deprecated alias)
+- sample and dataset statistics exclude padding added to compensate for the model's halo:
+  `Tensor.padding` records padding (added by `Tensor.pad`, reduced by indexing, e.g. `Tensor.crop_halo`,
+  and mapped from model inputs to outputs by the `PredictionPipeline`); statistics are computed on the
+  unpadded region (`Tensor.crop_padding()`). `Sample.padding` and `Sample.crop_padding()` are convenience
+  accessors for all members. Previously, e.g. `scale_range` percentiles were computed
+  on the padded input, so padded predictions differed from unpadded ones.
+
 ### 0.12.0
 
 - bump spec to 0.5.15.0
@@ -100,9 +123,10 @@
 - fixes:
   - CLI
     - improved handling of summary argument to not create a path with brackets when given a list of paths.
-    - improved backward compatibility when runnig tests for models specifying an older bioimageio.core version in their environment.
-    This is relevant when using `runtime_env="as-described"`.
-    It works by simply trying option `--summary` (new option name) and `--summary-path` (outdated option name)
+    - improved backward compatibility when runnig tests for models specifying an older bioimageio.core version
+      in their environment.
+      This is relevant when using `runtime_env="as-described"`.
+      It works by simply trying option `--summary` (new option name) and `--summary-path` (outdated option name)
 
 ### 0.9.0
 

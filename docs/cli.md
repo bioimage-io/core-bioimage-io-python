@@ -7,12 +7,16 @@ You can list all the available commands via:
 bioimageio --help
 ```
 
-For concrete examples see [Get started](get-started.md).
+For concrete examples see [Get started](get_started.md).
+
+For commands that accept a description source, use `--sha256 <digest>` to verify
+the description file against its expected SHA-256 checksum.
 
 ### Server devices
 
-The Gradio server selects devices automatically by default. To choose devices, use
-`bioimageio server --devices '["cpu"]'` (or specify other supported device names).
+Install the server dependencies with `pip install "bioimageio.core[gradio-server]"`.
+The Gradio server selects devices automatically by default. To run on the CPU, use
+`bioimageio server --devices cpu`.
 In Python, call `bioimageio.core.remote_backends.gradio.server.main(devices=["cpu"])`.
 For direct in-process calls to the server handlers, pass `devices=["cpu"]` to
 `predict`, `load_model`, or `test_model`. Device availability and selection depend
@@ -20,13 +24,20 @@ on the model backend.
 
 ### CLI inputs from file
 
-For convenience the command line options (not arguments) may be given in a `bioimageio-cli.json` or `bioimageio-cli.yaml` file, e.g.:
+Save options under their subcommand name in `bioimageio-cli.json` or
+`bioimageio-cli.yaml` in the working directory. This example configures `predict`
+for a model with a single input tensor.
 
 ```yaml
 # bioimageio-cli.yaml
-inputs: inputs/*_{tensor_id}.tiff
-outputs: outputs_{model_id}/{sample_id}_{tensor_id}.tiff
-overwrite: true
-blockwise: true
-stats: inputs/dataset_statistics.json
+predict:
+  inputs:
+    - inputs/sample-a.tiff
+    - inputs/sample-b.tiff
+  outputs: "outputs_{model_id}/{output_id}/{sample_id}.tiff"
+  blockwise: true
+  stats: inputs/dataset_statistics.json
 ```
+
+Run `bioimageio predict <model-source>` from the same directory. To check the
+resolved input and output paths before running inference, add `--preview`.

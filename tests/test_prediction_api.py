@@ -8,7 +8,14 @@ import numpy as np
 import pytest
 from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
 
-from bioimageio.core import AxisId, MemberId, Sample, Tensor, predict
+from bioimageio.core import (
+    AxisId,
+    MemberId,
+    Sample,
+    Tensor,
+    create_prediction_pipeline,
+    predict,
+)
 from bioimageio.core._model_adapter import ModelAdapter
 from bioimageio.core._prediction_pipeline import PredictionPipeline
 from bioimageio.core.common import PerMember
@@ -117,6 +124,87 @@ def test_pipeline_respects_processing_flags(
         np.testing.assert_array_equal(
             output.members[MemberId("output")].to_numpy(), expected
         )
+
+
+@pytest.mark.parametrize("offset_normalization", [None, "sample", "dataset"])
+def test_predict_without_blocking_with_optional_input(offset_normalization: str | None):
+    input_id, offset_id, output_id = map(MemberId, ("input", "offset", "output"))
+    axis_id = AxisId("x")
+    model = v0_5.ModelDescr.model_construct(
+        name="Increment with optional offset",
+        inputs=[
+            v0_5.InputTensorDescr(
+                id=input_id, axes=[v0_5.SpaceInputAxis(id=axis_id, size=2)]
+            ),
+            v0_5.InputTensorDescr(
+                id=offset_id,
+                optional=True,
+                axes=[v0_5.SpaceInputAxis(id=axis_id, size=2)],
+                preprocessing=[
+                    v0_5.ZeroMeanUnitVarianceDescr(
+                        kwargs=v0_5.ZeroMeanUnitVarianceKwargs(
+                            axes=(axis_id,)
+                            if offset_normalization == "sample"
+                            else None
+                        )
+                    )
+                ]
+                if offset_normalization is not None
+                else [],
+            ),
+        ],
+        outputs=[
+            v0_5.OutputTensorDescr(
+                id=output_id, axes=[v0_5.SpaceOutputAxis(id=axis_id, size=2)]
+            )
+        ],
+    )
+
+    class _OptionalOffsetAdapter(_IncrementAdapter):
+        def forward(
+            self, inputs: PerMember[Tensor | Array | None]
+        ) -> PerMember[Tensor]:
+            outputs = dict(super().forward(inputs))
+            offset = inputs.get(offset_id)
+            if offset is not None:
+                assert isinstance(offset, Tensor)
+                assert offset.dtype == "float32"
+                outputs[output_id] = outputs[output_id] + offset
+            return outputs
+
+    sample = Sample(
+        id="sample",
+        members={input_id: Tensor(np.array([1, 2]), dims=[axis_id])},
+        stat={},
+    )
+    sample_with_offset = Sample(
+        id="sample_with_offset",
+        members={
+            **sample.members,
+            offset_id: Tensor(np.array([8, 12]), dims=[axis_id]),
+        },
+        stat={},
+    )
+    with create_prediction_pipeline(
+        model,
+        model_adapter=_OptionalOffsetAdapter(model, devices=None),
+        dataset_for_initial_statistics=[sample, sample_with_offset]
+        if offset_normalization == "dataset"
+        else (),
+    ) as pp:
+        output = pp.predict_without_blocking(sample)
+        np.testing.assert_array_equal(output.members[output_id].to_numpy(), [2, 3])
+
+        output = pp.predict_without_blocking(sample_with_offset)
+        np.testing.assert_allclose(
+            output.members[output_id].to_numpy(),
+            [10, 15] if offset_normalization is None else [1, 4],
+            atol=1e-6,
+        )
+
+        del sample_with_offset.members[input_id]
+        with pytest.raises(ValueError, match="missing non-optional member input"):
+            _ = pp.predict_without_blocking(sample_with_offset)
 
 
 @pytest.mark.parametrize(

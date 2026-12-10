@@ -6,6 +6,7 @@ import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from math import nan
 from queue import LifoQueue
 from typing import (
     Any,
@@ -348,7 +349,12 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
             outputs = {
                 m: Tensor(
                     da.from_delayed(
-                        a, shape=[out_shape[m][d] for d in dims], dtype=dtype
+                        a,
+                        shape=[
+                            nan if (size := out_shape[m][d]) == -1 else size
+                            for d in dims
+                        ],
+                        dtype=dtype,
                     ),
                     dims=dims,
                 )
@@ -448,6 +454,8 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
                     "Got error during post-deletion cleanup on device {}: {}", device, e
                 )
 
+        # TODO: Investigate consolidating this collection with the per-device calls
+        # in PyTorch and TorchScript. Verify memory release and CUDA cache ordering.
         _ = gc.collect()  # deallocate memory
         super().unload()
 

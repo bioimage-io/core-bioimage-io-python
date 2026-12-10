@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "bioimageio.spec ==0.5.15.0",
+    "bioimageio.spec ==0.5.17.0",
     "dask[array]",
     "imagecodecs",
     "imageio>=2.10",
@@ -35,7 +35,7 @@ bioimageio = "bioimageio.core.__main__:main"
 [project.urls]
 "Bug Reports" = "https://github.com/bioimage-io/core-bioimage-io-python/issues"
 Changelog = "https://github.com/bioimage-io/core-bioimage-io-python?tab=readme-ov-file#changelog"
-Documentation = "https://bioimage-io.github.io/core-bioimage-io-python/bioimageio/core.html"
+Documentation = "https://bioimage-io.github.io/core-bioimage-io-python/"
 Source = "https://github.com/bioimage-io/core-bioimage-io-python"
 
 [project.optional-dependencies]
@@ -71,7 +71,9 @@ dev = [
     "jupyter",
     "keras>=3.0,<4",
     "matplotlib",
+    'micro-sam;python_version>="3.11"',
     "monai",                                                           # for model testing
+    "nbqa==1.9.1",
     "numpy",
     "packaging>=17.0",
     "pre-commit",
@@ -163,7 +165,8 @@ extraPaths = ["../spec-bioimage-io/src"] # co-develop with bioimageio.spec
 
 [tool.pytest.ini_options]
 consider_namespace_packages = true
-addopts = "--doctest-modules --failed-first --ignore dogfood --ignore src/bioimageio/core/backends --ignore src/bioimageio/core/weight_converters --ignore scripts/generate_api_doc_pages.py --timeout=3600 --timeout-method=thread"
+pythonpath = ["."]
+addopts = "--doctest-modules --failed-first --ignore dogfood --ignore src/bioimageio/core/backends --ignore src/bioimageio/core/weight_converters --ignore src/bioimageio/core/stardist_utils.py --ignore scripts/generate_api_doc_pages.py --timeout=3600 --timeout-method=thread"
 testpaths = ["src", "tests"]
 
 [tool.ruff]

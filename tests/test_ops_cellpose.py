@@ -2,7 +2,7 @@ from pathlib import Path
 
 from bioimageio.core._utils.type_guards import is_list, is_ndarray
 from bioimageio.core._utils.type_hints import cast_and_assert
-from tests.test_bioimageio_collection import expensive_test
+from tests.utils import CPSAM_SHA256, CPSAM_URL, expensive_test
 
 
 @expensive_test
@@ -33,7 +33,6 @@ def test_cellpose_export(tmp_path: Path):
         ReproducibilityTolerance,
         ScaleRangeDescr,
         ScaleRangeKwargs,
-        Sha256,
         SizeReference,
         SpaceInputAxis,
         SpaceOutputAxisWithHalo,
@@ -76,16 +75,15 @@ def test_cellpose_export(tmp_path: Path):
     )
     print("test input padded:", input_array_padded.shape)
     np.save(tmp_path / "test_input.npy", input_array_padded)
-    imageio.imwrite(
-        tmp_path / "test_input.tiff", input_array_padded[0].transpose(1, 2, 0)
-    )
 
     # run original cellpose model
     mask, flows, _ = cellpose_original.eval(  # pyright: ignore[reportUnknownVariableType]
         cast_and_assert(np.ndarray, input_array.transpose(0, 2, 3, 1))
     )
+    del cellpose_original
     assert is_ndarray(mask)
     assert is_list(flows)
+    assert is_ndarray(flows[0])
     print("mask shape:", mask.shape)
 
     # pad output mask by 8 pixels to that were cropped internally by cellpose
@@ -94,14 +92,6 @@ def test_cellpose_export(tmp_path: Path):
     # save output with batch and channel axes
     print("padded mask shape:", mask.shape)
     np.save(tmp_path / "test_output.npy", mask[None, None])
-    imageio.imwrite(tmp_path / "test_output.tiff", mask.astype(np.uint16))
-
-    # write out flows for debugging
-    flows = flows[0]
-    assert is_ndarray(flows)
-    print("flows", flows.shape)
-    np.save(tmp_path / "flows.npy", flows)
-    imageio.imwrite(tmp_path / "flows.tiff", flows)
 
     ### bioimageio export
     descr = ModelDescr(
@@ -180,12 +170,8 @@ def test_cellpose_export(tmp_path: Path):
         ],
         weights=WeightsDescr(
             pytorch_state_dict=PytorchStateDictWeightsDescr(
-                source=HttpUrl(
-                    "https://huggingface.co/mouseland/cellpose-sam/resolve/main/cpsam"
-                ),
-                sha256=Sha256(
-                    "e1440429eb384f95afe32bcba6510f90d518eaedc917ede549bed6804004abe2"
-                ),
+                source=HttpUrl(CPSAM_URL),
+                sha256=CPSAM_SHA256,
                 architecture=ArchitectureFromLibraryDescr(
                     callable=Identifier("Transformer"),
                     import_from="cellpose.vit_sam",
@@ -208,5 +194,5 @@ def test_cellpose_export(tmp_path: Path):
         ),
     )
 
-    summary = test_model(descr, working_dir=Path("output/export_test"))
+    summary = test_model(descr)
     assert summary.status == "passed", summary.display()

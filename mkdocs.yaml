@@ -87,7 +87,7 @@ plugins:
         python:
           inventories:
             - https://docs.pydantic.dev/latest/objects.inv
-            - https://bioimage-io.github.io/spec-bioimage-io/v0.5.12.0/objects.inv
+            - https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/objects.inv
           options:
             annotations_path: source
             backlinks: tree
@@ -103,7 +103,7 @@ plugins:
             inherited_members: true
             merge_init_into_class: true
             parameter_headings: true
-            preload_modules: [pydantic, bioimageio.spec]
+            preload_modules: [bioimageio.spec]
             scoped_crossrefs: true
             separate_signature: true
             show_docstring_examples: true

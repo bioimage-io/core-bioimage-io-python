@@ -1,0 +1,38 @@
+format_version: 0.5.7
+type: model
+name: Dummy affable shark
+description: Two output channels, a spatial halo, and per-sample normalization.
+authors: [{name: BioImage.IO}]
+license: MIT
+documentation: README.md
+inputs:
+  - id: input0
+    axes:
+      - type: batch
+      - {type: channel, channel_names: [intensity]}
+      - {type: space, id: y, size: {min: 4, step: 2}, concatenable: false}
+      - {type: space, id: x, size: {min: 4, step: 2}, concatenable: false}
+    preprocessing:
+      - id: zero_mean_unit_variance
+        kwargs: {axes: [channel, y, x], eps: 0.000001}
+    test_tensor: {source: input.npy}
+outputs:
+  - id: output0
+    axes:
+      - type: batch
+      - {type: channel, channel_names: [positive, negative]}
+      - {type: space, id: y, size: {tensor_id: input0, axis_id: y}, halo: 1}
+      - {type: space, id: x, size: {tensor_id: input0, axis_id: x}, halo: 1}
+    test_tensor: {source: output.npy}
+weights:
+  pytorch_state_dict:
+    source: weights.pth
+    architecture:
+      import_from: torch.nn
+      callable: Conv2d
+      kwargs: {in_channels: 1, out_channels: 2, kernel_size: 1}
+    pytorch_version: 2.10.0
+  torchscript:
+    source: weights.pt
+    parent: pytorch_state_dict
+    pytorch_version: 2.10.0

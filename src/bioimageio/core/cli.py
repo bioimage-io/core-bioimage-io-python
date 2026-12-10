@@ -66,7 +66,7 @@ from bioimageio.spec import (
 from bioimageio.spec._internal.io import is_yaml_value
 from bioimageio.spec._internal.io_utils import open_bioimageio_yaml
 from bioimageio.spec._internal.types import FormatVersionPlaceholder, NotEmpty
-from bioimageio.spec.common import PermissiveFileSource
+from bioimageio.spec.common import PermissiveFileSource, Sha256
 from bioimageio.spec.dataset import DatasetDescr
 from bioimageio.spec.model import ModelDescr, v0_4, v0_5
 from bioimageio.spec.notebook import NotebookDescr
@@ -133,9 +133,12 @@ class WithSource(ArgMixin):
     """Url/path to a (folder with a) bioimageio.yaml/rdf.yaml file
     or a bioimage.io resource identifier, e.g. 'affable-shark'"""
 
+    sha256: Sha256 | None = None
+    """Expected SHA-256 checksum of the source file."""
+
     @cached_property
     def descr(self):
-        return load_description(self.source)
+        return load_description(self.source, sha256=self.sha256)
 
     @property
     def descr_id(self) -> str:
@@ -171,7 +174,9 @@ class ValidateFormatCmd(CmdBase, WithSource, WithSummaryLogging):
 
     @cached_property
     def descr(self):
-        return load_description(self.source, perform_io_checks=self.perform_io_checks)
+        return load_description(
+            self.source, perform_io_checks=self.perform_io_checks, sha256=self.sha256
+        )
 
     def cli_cmd(self):
         self.log(self.descr)
@@ -337,7 +342,9 @@ class UpdateCmdBase(CmdBase, WithSource, ABC):
         raise NotImplementedError
 
     def cli_cmd(self):
-        original_yaml = open_bioimageio_yaml(self.source).unparsed_content
+        original_yaml = open_bioimageio_yaml(
+            self.source, sha256=self.sha256
+        ).unparsed_content
         assert isinstance(original_yaml, str)
         stream = StringIO()
 
@@ -418,6 +425,7 @@ class UpdateFormatCmd(UpdateCmdBase):
             self.source,
             exclude_defaults=self.exclude_defaults,
             perform_io_checks=self.perform_io_checks,
+            sha256=self.sha256,
         )
 
 
@@ -426,7 +434,7 @@ class UpdateHashesCmd(UpdateCmdBase):
 
     @cached_property
     def updated(self):
-        return update_hashes(self.source)
+        return update_hashes(self.source, sha256=self.sha256)
 
 
 class PredictCmd(CmdBase, WithSource):
@@ -434,7 +442,9 @@ class PredictCmd(CmdBase, WithSource):
 
     @cached_property
     def descr(self):
-        return load_description(self.source, perform_io_checks=False)
+        return load_description(
+            self.source, perform_io_checks=False, sha256=self.sha256
+        )
 
     inputs: NotEmpty[list[str | NotEmpty[list[str]]]] = Field(
         default_factory=lambda: ["{input_id}/001.tif"],
@@ -453,8 +463,7 @@ class PredictCmd(CmdBase, WithSource):
 
     Example inputs to process sample 'a' and 'b'
     for a model expecting a 'raw' and a 'mask' input tensor:
-    --inputs="[[\\"a_raw.tif\\",\\"a_mask.tif\\"],[\\"b_raw.tif\\",\\"b_mask.tif\\"]]"
-    (Note that JSON double quotes need to be escaped.)
+    `--inputs '[["a_raw.tif", "a_mask.tif"], ["b_raw.tif", "b_mask.tif"]]'`
 
     Alternatively a `bioimageio-cli.yaml` (or `bioimageio-cli.json`) file
     may provide the arguments, e.g.:
@@ -466,7 +475,7 @@ class PredictCmd(CmdBase, WithSource):
     ```
 
     `.npy` and any file extension supported by imageio are supported.
-     Aavailable formats are listed at
+    Available formats are listed at
     https://imageio.readthedocs.io/en/stable/formats/index.html#all-formats.
     Some formats have additional dependencies.
 
@@ -493,7 +502,7 @@ class PredictCmd(CmdBase, WithSource):
     """Process inputs blockwise
 
     - If an integer is given, it is used as the blocksize parameter 'n' for blockwise processing.
-    The blockize parameter determines the block size along axes with parameterized input size
+    The block size parameter determines the block size along axes with parameterized input size
     by adding n*step_size to the minimum valid input size.
     - If `True`, the blocksize parameter is set to 10.
     - If `False`, inputs are processed as a whole without blocking.
@@ -623,6 +632,7 @@ class PredictCmd(CmdBase, WithSource):
                 f"--stats={q}{stats}{q}",
                 f"--inputs={q}{inputs_escaped if escape else inputs_json}{q}",
                 f"--outputs={q}{output_pattern}{q}",
+                *([f"--sha256={self.sha256}"] if self.sha256 is not None else []),
                 f"{q}{source_escaped if escape else self.source}{q}",
             ]
 
@@ -1051,7 +1061,7 @@ class Bioimageio(
     predict_block_artifacts: CliSubCommand[PredictBlockArtifactsCmd] = Field(
         alias="predict-block-artifacts"
     )
-    """Save the difference between predicting blowise and whole sample to check for block artifacts."""
+    """Compare blockwise and whole-sample predictions to check for block artifacts."""
 
     update_format: CliSubCommand[UpdateFormatCmd] = Field(alias="update-format")
     """Update the metadata format"""

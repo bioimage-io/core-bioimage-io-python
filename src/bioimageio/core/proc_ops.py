@@ -9,13 +9,17 @@ from types import MappingProxyType
 from typing import (
     Annotated,
     Any,
+    ClassVar,
     Literal,
     cast,
 )
 
+import dask.array as da
 import numpy as np
 import scipy  # pyright: ignore[reportMissingTypeStubs]
 import xarray as xr
+from dask.array.utils import compute_meta  # pyright: ignore[reportUnknownVariableType]
+from dask.delayed import delayed  # pyright: ignore[reportUnknownVariableType]
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Discriminator, Tag, TypeAdapter
 from typing_extensions import Self, assert_never
@@ -29,25 +33,31 @@ from ._op_base import (
     BlockwiseOperator,
     Operator,
     SamplewiseOperator,
-    SimpleOperator,
+    SimpleBlockwiseOperator,
+    SimpleSamplewiseOperator,
+    _SimpleOperatorBase,  # pyright: ignore[reportPrivateUsage]
     get_relevant_preceding_ops,
 )
 from ._ops_cellpose import CellposeFlowDynamics
 from ._ops_stardist import StardistPostprocessing2D, StardistPostprocessing3D
 from ._utils.type_hints import cast_and_assert
 from .axis import CHANNEL_AXIS_ID, AxisId
-from .common import DTypeStr, MemberId
+from .block import apply_blockwise
+from .common import DTypeStr, Halo, MemberId, PerMember
 from .digest_spec import get_member_id, import_callable
 from .sample import Sample
 from .stat_calculators import StatsCalculator
 from .stat_measures import (
+    DatasetMad,
     DatasetMean,
     DatasetMeasureBase,
     DatasetQuantile,
     DatasetStd,
+    MadMeasure,
     MeanMeasure,
     Measure,
     MeasureValue,
+    SampleMad,
     SampleMean,
     SampleQuantile,
     SampleStd,
@@ -180,7 +190,7 @@ class UpdateStats(SamplewiseOperator):
 
 
 @dataclass(frozen=True)
-class Binarize(SimpleOperator):
+class Binarize(SimpleBlockwiseOperator):
     """'output = tensor > threshold'."""
 
     threshold: float | Sequence[float]
@@ -230,7 +240,7 @@ class Binarize(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Clip(SimpleOperator):
+class Clip(SimpleBlockwiseOperator):
     min: float | SampleQuantile | DatasetQuantile | None = None
     """minimum value for clipping"""
     max: float | SampleQuantile | DatasetQuantile | None = None
@@ -386,7 +396,7 @@ class Clip(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class EnsureDtype(SimpleOperator):
+class EnsureDtype(SimpleBlockwiseOperator):
     dtype: DTypeStr
 
     @classmethod
@@ -406,7 +416,7 @@ class EnsureDtype(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ScaleLinear(SimpleOperator):
+class ScaleLinear(SimpleBlockwiseOperator):
     gain: float | tuple[float, ...] = 1.0
     """multiplicative factor"""
 
@@ -511,7 +521,7 @@ class ScaleLinear(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ScaleMeanVariance(SimpleOperator):
+class ScaleMeanVariance(SimpleBlockwiseOperator):
     axes: Sequence[AxisId] | None = None
     reference_tensor: MemberId | None = None
     eps: float = 1e-6
@@ -655,7 +665,7 @@ def _get_axes(
 
 
 @dataclass(frozen=True)
-class ScaleRange(SimpleOperator):
+class ScaleRange(SimpleBlockwiseOperator):
     _lower: SampleQuantile | DatasetQuantile | None = field(
         default=None, repr=False, compare=False
     )
@@ -757,7 +767,7 @@ class ScaleRange(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Sigmoid(SimpleOperator):
+class Sigmoid(SimpleBlockwiseOperator):
     """1 / (1 + e^(-input))."""
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
@@ -784,7 +794,7 @@ class Sigmoid(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class Softmax(SimpleOperator):
+class Softmax(SimpleBlockwiseOperator):
     """Softmax activation function."""
 
     axis: AxisId = CHANNEL_AXIS_ID
@@ -810,11 +820,19 @@ class Softmax(SimpleOperator):
 
 
 @dataclass(frozen=True)
-class ZeroMeanUnitVariance(SimpleOperator):
-    """normalize to zero mean, unit variance."""
+class ZeroMeanUnitVariance(SimpleBlockwiseOperator):
+    """normalize to zero mean, unit variance.
+
+    `out = (x - mean) / (scale + eps)` with `scale` the standard deviation, or
+    `MAD_TO_STD * mad` with the median absolute deviation `mad`.
+    """
+
+    MAD_TO_STD: ClassVar[float] = 1.4826
+    """makes the median absolute deviation consistent with the standard deviation of normally distributed data"""
 
     mean: MeanMeasure
-    std: StdMeasure
+    std: StdMeasure | MadMeasure
+    """spread measure: standard deviation, or (unscaled) median absolute deviation"""
 
     eps: float = 1e-6
 
@@ -836,13 +854,18 @@ class ZeroMeanUnitVariance(SimpleOperator):
         member_id: MemberId,
         preceding_ops: Sequence[Operator] = (),
     ):
-        dataset_mode, axes = _get_axes(descr.kwargs)
+        kwargs = descr.kwargs
+        dataset_mode, axes = _get_axes(kwargs)
+        use_mad = (
+            isinstance(kwargs, v0_5.ZeroMeanUnitVarianceKwargs)
+            and kwargs.measure_of_spread == "mad"
+        )
         if dataset_mode:
             Mean = DatasetMean
-            Std = DatasetStd
+            Std = DatasetMad if use_mad else DatasetStd
         else:
             Mean = SampleMean
-            Std = SampleStd
+            Std = SampleMad if use_mad else SampleStd
 
         relevant_ops = get_relevant_preceding_ops(member_id, preceding_ops)
         return cls(
@@ -850,21 +873,33 @@ class ZeroMeanUnitVariance(SimpleOperator):
             output=member_id,
             mean=Mean(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
             std=Std(axes=axes, member_id=member_id, preceding_ops=relevant_ops),
+            eps=kwargs.eps,
         )
+
+    @property
+    def uses_mad(self) -> bool:
+        return isinstance(self.std, (SampleMad, DatasetMad))
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
         mean = stat[self.mean]
-        std = stat[self.std]
-        return (x - mean) / (std + self.eps)
+        scale = stat[self.std]
+        if self.uses_mad:
+            scale = scale * self.MAD_TO_STD
+
+        return (x - mean) / (scale + self.eps)
 
     def get_descr(self):
         return v0_5.ZeroMeanUnitVarianceDescr(
-            kwargs=v0_5.ZeroMeanUnitVarianceKwargs(axes=self.mean.axes, eps=self.eps)
+            kwargs=v0_5.ZeroMeanUnitVarianceKwargs(
+                axes=self.mean.axes,
+                eps=self.eps,
+                measure_of_spread="mad" if self.uses_mad else "std",
+            )
         )
 
 
 @dataclass(frozen=True)
-class FixedZeroMeanUnitVariance(SimpleOperator):
+class FixedZeroMeanUnitVariance(SimpleBlockwiseOperator):
     """normalize to zero mean, unit variance with precomputed values."""
 
     mean: float | tuple[float, ...]
@@ -945,8 +980,12 @@ class FixedZeroMeanUnitVariance(SimpleOperator):
         return cast_and_assert(Tensor, (x - mean) / (std + self.eps))
 
 
+class CustomProcessingShapeError(ValueError):
+    """Raised if a custom processing callable changes the shape of its input."""
+
+
 @dataclass(frozen=True)
-class CustomProcessing(SimpleOperator):
+class _CustomProcessingBase(_SimpleOperatorBase):
     """Execute a user-supplied custom processing callable.
 
     Two styles are supported — callable class and factory function::
@@ -965,10 +1004,15 @@ class CustomProcessing(SimpleOperator):
             return run
 
     Runtime protocol: ``custom_callable = my_factory(**kwargs)`` once at construction;
-    ``result = custom_callable(tensor)`` once per sample.
+    ``result = custom_callable(array)`` once per block (`CustomProcessingBlockwise`)
+    or once per sample (`CustomProcessingSamplewise`).
 
-    Note: The custom callable may not change the shape of the input tensor.
+    Note: The custom callable must not change the shape of its input array;
+        a `CustomProcessingShapeError` is raised if it does
+        (for lazy data: when the result is computed).
     """
+
+    # TODO: allow custom processing to change the number of channels
 
     custom_factory: Callable[..., Callable[[NDArray[Any]], NDArray[Any]]]
 
@@ -979,6 +1023,17 @@ class CustomProcessing(SimpleOperator):
 
     # Initialised in __post_init__
     _custom_callable: Any = field(init=False, repr=False, compare=False)
+
+    @property
+    def blockwise(self) -> bool:
+        return isinstance(self, BlockwiseOperator)
+
+    @property
+    def name(self) -> str:
+        """Name of the custom factory (for messages)."""
+        return getattr(
+            self.custom_factory, "__name__", type(self.custom_factory).__name__
+        )
 
     def __post_init__(self) -> None:
         kwargs = dict(self.kwargs)
@@ -991,11 +1046,95 @@ class CustomProcessing(SimpleOperator):
         object.__setattr__(self, "_custom_callable", self.custom_factory(**kwargs))
 
     def _apply(self, x: Tensor, stat: Stat) -> Tensor:
+        data: Any = x.data.data
+        result: Any
+        if isinstance(data, da.Array):
+            result = self._apply_lazy(x)
+        else:
+            result = self._call_checked(x.to_numpy(), x.dims)
+
+        # not using `x.data.copy(data=result)`, because xarray's shape check fails
+        # for unknown axis sizes (NaN); shapes are checked by `_call_checked`
         return Tensor.from_xarray(
-            cast_and_assert(
-                xr.DataArray, x.data.copy(data=self._custom_callable(x.to_numpy()))
+            xr.DataArray(
+                result,
+                dims=x.dims,
+                coords=x.data.coords,
+                attrs=x.data.attrs,
+                name=x.data.name,
             )
         )
+
+    def _apply_lazy(self, x: Tensor) -> da.Array:
+        """Apply the custom callable to the whole (dask array backed) tensor `x` lazily."""
+        return self._call_lazy(
+            cast_and_assert(da.Array, x.data.data), x.dims, self._infer_dtype(x)
+        )
+
+    def _infer_dtype(self, x: Tensor) -> np.dtype[Any]:
+        """Infer the output dtype like `dask.array.map_blocks` does
+        (calling the custom callable on an empty array), falling back to the input dtype."""
+        meta: Any = compute_meta(self._custom_callable, None, x.data.data)  # pyright: ignore[reportUnknownVariableType]
+        dtype: Any = getattr(meta, "dtype", None)  # pyright: ignore[reportUnknownArgumentType]
+        return np.dtype(x.dtype if dtype is None else dtype)
+
+    def _call_lazy(
+        self, data: da.Array, dims: Sequence[AxisId], dtype: np.dtype[Any]
+    ) -> da.Array:
+        """Lazily apply the (shape checked) custom callable to all of `data` at once."""
+        return da.from_delayed(
+            delayed(self._call_checked)(data, tuple(dims)),
+            shape=data.shape,
+            dtype=dtype,
+        )
+
+    def _call_checked(self, array: NDArray[Any], dims: Sequence[AxisId]) -> Any:
+        """Call the custom callable and ensure it did not change the array shape."""
+        result = self._custom_callable(array)
+        if not hasattr(result, "shape"):
+            result = np.asarray(result)
+
+        result_shape = tuple(int(s) for s in result.shape)
+        if result_shape != array.shape:
+            raise CustomProcessingShapeError(
+                self._get_shape_change_msg(array.shape, result_shape, dims)
+            )
+
+        return result
+
+    def _get_shape_change_msg(
+        self,
+        in_shape: tuple[int, ...],
+        out_shape: tuple[int, ...],
+        dims: Sequence[AxisId],
+    ) -> str:
+        what = "block" if self.blockwise else "sample"
+        msg = (
+            f"Custom {what}wise processing '{self.name}' of tensor '{self.input}'"
+            + f" changed the {what} shape from {dict(zip(dims, in_shape))}"
+            + f" to {out_shape}."
+        )
+        if len(out_shape) != len(in_shape):
+            msg += (
+                f" The number of dimensions changed from {len(in_shape)} to"
+                + f" {len(out_shape)}; it must stay {len(in_shape)}"
+                + f" (axes {tuple(dims)})."
+            )
+        else:
+            changed = {
+                a: (i, o) for a, i, o in zip(dims, in_shape, out_shape) if i != o
+            }
+            msg += " Changed axes: " + ", ".join(
+                f"'{a}': {i} -> {o}" for a, (i, o) in changed.items()
+            )
+            msg += "."
+            if set(changed) == {CHANNEL_AXIS_ID}:
+                msg += (
+                    " Changing the number of channels in custom processing"
+                    + " is not supported yet."
+                )
+
+        return msg + " Custom processing must not change the tensor shape."
 
     def get_output_shape(
         self, input_shape: Mapping[AxisId, int]
@@ -1008,14 +1147,120 @@ class CustomProcessing(SimpleOperator):
         descr: v0_5.CustomProcessingDescr,
         member_id: MemberId,
     ) -> Self:
-        factory = import_callable(descr)
-
         return cls(
             input=member_id,
             output=member_id,
-            custom_factory=factory,
+            custom_factory=import_callable(descr),
             kwargs=dict(descr.kwargs),
         )
+
+
+@dataclass(frozen=True)
+class CustomProcessingBlockwise(_CustomProcessingBase, SimpleBlockwiseOperator):
+    """Custom processing that may be applied blockwise
+    (`CustomProcessingDescr.blockwise` is `True`).
+
+    In-memory (numpy) tensors are processed as a whole.
+    Lazy (dask) tensors are processed per dask chunk, where neighboring blocks
+    overlap by `halo` to avoid boundary effects.
+    At the tensor's edges no extra padding is added, as the tensor is expected
+    to have its halo padded there already.
+
+    See `_CustomProcessingBase` for the runtime protocol and
+    `CustomProcessingSamplewise` for custom processing that requires the whole sample.
+    """
+
+    halo: Mapping[AxisId, Halo] = field(
+        default_factory=lambda: MappingProxyType({}), compare=False
+    )
+    """Halo by which neighboring blocks overlap (axes without halo may be omitted)."""
+
+    _halo_key: tuple[tuple[AxisId, Halo], ...] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        halo: dict[AxisId, Halo] = {
+            AxisId(a): h_
+            for a, h in self.halo.items()
+            if any(h_ := Halo.create(h))  # omit zero halos
+        }
+        object.__setattr__(self, "halo", MappingProxyType(halo))
+        object.__setattr__(self, "_halo_key", tuple(sorted(halo.items())))
+
+    @classmethod
+    def from_proc_descr(
+        cls,
+        descr: v0_5.CustomProcessingDescr,
+        member_id: MemberId,
+        *,
+        halo: Mapping[AxisId, Halo] = MappingProxyType({}),
+    ) -> Self:
+        return cls(
+            input=member_id,
+            output=member_id,
+            custom_factory=import_callable(descr),
+            kwargs=dict(descr.kwargs),
+            halo=halo,
+        )
+
+    def _apply_lazy(self, x: Tensor) -> da.Array:
+        data = cast_and_assert(da.Array, x.data.data)
+        dtype = self._infer_dtype(x)
+
+        # blocks are the dask chunks, enlarged by the halo along split axes
+        block_shape: dict[AxisId, int] = {}
+        halo: dict[AxisId, Halo] = {}
+        chunks = cast(tuple[tuple[int, ...], ...], data.chunks)
+        for a, size, axis_chunks in zip(x.dims, x.tagged_shape.values(), chunks):
+            if np.isnan(size):
+                # axes of unknown size are not split (see `apply_blockwise`)
+                continue
+
+            h = self.halo.get(a, Halo(0, 0))
+            outer = max(axis_chunks) + h.left + h.right
+            if outer >= size:
+                block_shape[a] = size  # single block along `a`, no overlap needed
+            else:
+                block_shape[a] = outer
+                if any(h):
+                    halo[a] = h
+
+        def process_block(blocks: PerMember[Tensor]) -> PerMember[Tensor]:
+            block = blocks[self.input]
+            return {
+                self.input: Tensor(
+                    self._call_lazy(
+                        cast_and_assert(da.Array, block.as_dask().data.data),
+                        block.dims,
+                        dtype,
+                    ),
+                    dims=block.dims,
+                )
+            }
+
+        m = self.input
+        out = apply_blockwise(
+            process_block,
+            {m: x},
+            block_shape={m: block_shape},
+            chunk_shape={m: block_shape},  # one block per chunk
+            pad_mode="symmetric",  # unused: we do not pad at the edges
+            pad_boundary=False,  # edges are expected to have their halo padded
+            input_halo={m: halo},
+            output_halo={m: halo},
+            get_output_shape=lambda s: s,  # custom processing preserves the shape
+        )[m]
+        return cast_and_assert(da.Array, out.data.data)
+
+
+@dataclass(frozen=True)
+class CustomProcessingSamplewise(_CustomProcessingBase, SimpleSamplewiseOperator):
+    """Custom processing that is only applied to whole samples
+    (`CustomProcessingDescr.blockwise` is `False`),
+    i.e. postprocessing is applied after output blocks are assembled.
+
+    See `_CustomProcessingBase` for the runtime protocol.
+    """
 
 
 ProcDescr = (
@@ -1029,7 +1274,7 @@ Processing = (
     | Binarize
     | Clip
     | CellposeFlowDynamics
-    | CustomProcessing
+    | CustomProcessingBlockwise
     | EnsureDtype
     | FixedZeroMeanUnitVariance
     | ScaleLinear
@@ -1038,6 +1283,7 @@ Processing = (
     | Sigmoid
     | StardistPostprocessing2D
     | StardistPostprocessing3D
+    | CustomProcessingSamplewise
     | Softmax
     | UpdateStats
     | ZeroMeanUnitVariance
@@ -1081,7 +1327,20 @@ def get_proc(
     elif isinstance(proc_descr, (v0_4.ClipDescr, v0_5.ClipDescr)):
         return Clip.from_proc_descr(proc_descr, member_id, preceding_ops)
     elif isinstance(proc_descr, v0_5.CustomProcessingDescr):
-        return CustomProcessing.from_proc_descr(proc_descr, member_id)
+        if proc_descr.blockwise:
+            return CustomProcessingBlockwise.from_proc_descr(
+                proc_descr,
+                member_id,
+                halo={}
+                if not isinstance(tensor_descr, v0_5.OutputTensorDescr)
+                else {
+                    a.id: Halo(a.halo, a.halo)
+                    for a in tensor_descr.axes
+                    if isinstance(a, v0_5.WithHalo)
+                },
+            )
+        else:
+            return CustomProcessingSamplewise.from_proc_descr(proc_descr, member_id)
     elif isinstance(proc_descr, v0_5.EnsureDtypeDescr):
         return EnsureDtype.from_proc_descr(proc_descr, member_id)
     elif isinstance(proc_descr, v0_5.FixedZeroMeanUnitVarianceDescr):
