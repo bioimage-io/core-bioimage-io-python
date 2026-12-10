@@ -1,3 +1,13 @@
+### 0.12.2 (not yet released)
+
+- `GradioModelAdapter.test()` and `.load()` raise the server error if the request fails even with
+  the model uploaded, instead of returning `None` (`test()`) or failing silently (`load()`);
+  `test()` now always returns a `ValidationSummary`.
+- Gradio server `test_model` no longer loads a model adapter (default weight format) before running
+  the test, so a weight format that fails to load (e.g. a missing dependency of a
+  `pytorch_state_dict` architecture) is reported in the validation summary instead of failing the
+  request.
+
 ### 0.12.1
 
 - support `zero_mean_unit_variance` with `scale: mad`: new measures `SampleMad` and `DatasetMad`

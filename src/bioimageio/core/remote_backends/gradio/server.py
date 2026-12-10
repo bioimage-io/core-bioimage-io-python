@@ -130,10 +130,21 @@ def test_model(
     *,
     devices: Sequence[str] | None = None,
 ) -> str:
-    """Run the bioimageio model test and return the validation summary. Returns None if testing failed."""
-    model_adapter = _get_model_adapter(model, sha256=sha256, devices=devices)
+    """Run the bioimageio model test and return the validation summary as JSON.
+
+    The test creates its own model adapter per weight format, so a weight format
+    that fails to load is reported in the summary instead of failing the request.
+    An empty `model` uses the description of a model cached for `sha256`.
+    """
+    if model:
+        model_descr = _get_model(model, sha256=sha256)
+    else:
+        model_descr = _get_model_adapter(
+            model, sha256=sha256, devices=devices
+        ).model_descr
+
     summary = bioimageio.core.test_model(
-        model_adapter.model_descr,
+        model_descr,
         devices=None if devices is None else list(devices),
     )
     return summary.model_dump_json()

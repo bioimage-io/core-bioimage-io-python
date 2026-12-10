@@ -68,40 +68,56 @@ class GradioModelAdapter(RemoteModelAdapter[SerializedSampleBlock]):
         return super().unload()
 
     def load(self) -> None:
-        for model_data in ("", self._serialized_model):
-            try:
-                result = self._client.submit(
-                    api_name="/load_model", model=model_data, sha256=self._sha256
-                ).result()
-            except Exception as e:
-                if model_data:
-                    logger.warning(
-                        "Failed to load model on server with model_data, error was: {}",
-                        len(model_data),
-                        e,
-                    )
-            else:
-                if result:
-                    break
+        """Load the model on the server.
 
-    def test(self) -> ValidationSummary | None:
-        for model_data in ("", self._serialized_model):
-            try:
-                result = self._client.submit(
-                    api_name="/test_model", model=model_data, sha256=self._sha256
-                ).result()
-            except Exception as e:
-                if model_data:
-                    logger.warning(
-                        "Failed to test model on server with model_data, error was: {}",
-                        len(model_data),
-                        e,
-                    )
-            else:
-                if result:
-                    return ValidationSummary.model_validate_json(result)
+        Raises:
+            Exception: The server error if loading failed even with the model uploaded.
+        """
+        _ = self._submit_with_upload_fallback("/load_model")
 
-        return None
+    def test(self) -> ValidationSummary:
+        """Run `bioimageio.core.test_model` on the server.
+
+        Returns:
+            The server's validation summary (its status may be "failed").
+
+        Raises:
+            Exception: The server error if the test could not run, even with the
+                model uploaded.
+        """
+        result = self._submit_with_upload_fallback("/test_model")
+        return ValidationSummary.model_validate_json(result)
+
+    def _submit_with_upload_fallback(
+        self, api_name: Literal["/load_model", "/test_model"]
+    ) -> Any:
+        """Call `api_name` with the model the server cached for `self._sha256`;
+        on failure retry with the serialized model uploaded.
+        Errors of the retry are raised, not swallowed."""
+        try:
+            result = self._client.submit(
+                api_name=api_name, model="", sha256=self._sha256
+            ).result()
+        except Exception as e:
+            logger.debug(
+                "{} without model upload failed (e.g. model not cached on server); "
+                + "retrying with model upload: {}",
+                api_name,
+                e,
+            )
+        else:
+            if result:
+                return result
+
+        result = self._client.submit(
+            api_name=api_name, model=self._serialized_model, sha256=self._sha256
+        ).result()
+        if not result:
+            raise RuntimeError(
+                f"Gradio server {self.server} returned an empty result for {api_name}"
+            )
+
+        return result
 
 
 T = TypeVar("T")
