@@ -55,8 +55,8 @@
             </div>
         </aside>
         <h2>
-            <span class="text">11 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">11<span class="text"> run</span></button>
+            <span class="text">14 statements &nbsp;</span>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">14<span class="text"> run</span></button>
             <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">0<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
             <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">0<span class="text"> partial</span></button>
@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_85c8b9c955781925_tiff_metadata_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-02 14:22 +0000
+            created at 2026-12-10 00:40 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -111,6 +111,12 @@
     <p class="run run2"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t">        <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t28" href="#t28">28</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t29" href="#t29">29</a></span><span class="t">    <span class="key">return</span> <span class="nam">tensor</span><span class="op">.</span><span class="nam">quantile</span><span class="op">(</span><span class="nam">q</span><span class="op">,</span> <span class="nam">dim</span><span class="op">=</span><span class="nam">axes</span><span class="op">,</span> <span class="nam">method</span><span class="op">=</span><span class="nam">method</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t30" href="#t30">30</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t31" href="#t31">31</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t32" href="#t32">32</a></span><span class="t"><span class="key">def</span> <span class="nam">compute_mad</span><span class="op">(</span><span class="nam">tensor</span><span class="op">:</span> <span class="nam">Tensor</span><span class="op">,</span> <span class="nam">axes</span><span class="op">:</span> <span class="nam">Sequence</span><span class="op">[</span><span class="nam">AxisId</span><span class="op">]</span> <span class="op">|</span> <span class="key">None</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Tensor</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t33" href="#t33">33</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Median absolute deviation `median(|tensor - median(tensor)|)` over `axes` (unscaled).&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t34" href="#t34">34</a></span><span class="t">    <span class="nam">median</span> <span class="op">=</span> <span class="nam">compute_quantiles</span><span class="op">(</span><span class="nam">tensor</span><span class="op">,</span> <span class="num">0.5</span><span class="op">,</span> <span class="nam">axes</span><span class="op">,</span> <span class="str">&quot;linear&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t35" href="#t35">35</a></span><span class="t">    <span class="key">return</span> <span class="nam">compute_quantiles</span><span class="op">(</span><span class="nam">abs</span><span class="op">(</span><span class="nam">tensor</span> <span class="op">-</span> <span class="nam">median</span><span class="op">)</span><span class="op">,</span> <span class="num">0.5</span><span class="op">,</span> <span class="nam">axes</span><span class="op">,</span> <span class="str">&quot;linear&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
     <div class="content">
@@ -120,7 +126,7 @@
             <a class="nav" href="z_85c8b9c955781925_tiff_metadata_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-02 14:22 +0000
+            created at 2026-12-10 00:40 +0000
         </p>
     </div>
 </footer>

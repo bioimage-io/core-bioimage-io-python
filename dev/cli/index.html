@@ -709,6 +709,8 @@
       
         
       
+        
+      
     
     
     
@@ -895,10 +897,10 @@ bioimageio - CLI for bioimage.io resources 🦒
 
 library versions:
   bioimageio.core 0.12.0
-  bioimageio.spec 0.5.15.0
+  bioimageio.spec 0.5.17.0
 
 spec format versions:
-        model RDF 0.5.15
+        model RDF 0.5.17
       dataset RDF 0.3.4
      notebook RDF 0.3.4
 
@@ -925,23 +927,32 @@ subcommands:
     empty-cache         Empty the bioimageio cache directory.
     server              Start a server to connect to with remote model adapters or remote prediction pipelines.
 </code></pre></div>
-<p>For concrete examples see <a href="get-started.md">Get started</a>.</p>
+<p>For concrete examples see <a href="../get_started/">Get started</a>.</p>
+<p>For commands that accept a description source, use <code>--sha256 &lt;digest&gt;</code> to verify
+the description file against its expected SHA-256 checksum.</p>
 <h3 id="server-devices">Server devices<a class="headerlink" href="#server-devices" title="Anchor link to this section for reference">¤</a></h3>
-<p>The Gradio server selects devices automatically by default. To choose devices, use
-<code>bioimageio server --devices '["cpu"]'</code> (or specify other supported device names).
+<p>Install the server dependencies with <code>pip install "bioimageio.core[gradio-server]"</code>.
+The Gradio server selects devices automatically by default. To run on the CPU, use
+<code>bioimageio server --devices cpu</code>.
 In Python, call <code>bioimageio.core.remote_backends.gradio.server.main(devices=["cpu"])</code>.
 For direct in-process calls to the server handlers, pass <code>devices=["cpu"]</code> to
 <code>predict</code>, <code>load_model</code>, or <code>test_model</code>. Device availability and selection depend
 on the model backend.</p>
 <h3 id="cli-inputs-from-file">CLI inputs from file<a class="headerlink" href="#cli-inputs-from-file" title="Anchor link to this section for reference">¤</a></h3>
-<p>For convenience the command line options (not arguments) may be given in a <code>bioimageio-cli.json</code> or <code>bioimageio-cli.yaml</code> file, e.g.:</p>
+<p>Save options under their subcommand name in <code>bioimageio-cli.json</code> or
+<code>bioimageio-cli.yaml</code> in the working directory. This example configures <code>predict</code>
+for a model with a single input tensor.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="c1"># bioimageio-cli.yaml</span>
-<span class="nt">inputs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inputs/*_{tensor_id}.tiff</span>
-<span class="nt">outputs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">outputs_{model_id}/{sample_id}_{tensor_id}.tiff</span>
-<span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="nt">blockwise</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="nt">stats</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inputs/dataset_statistics.json</span>
+<span class="nt">predict</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">inputs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inputs/sample-a.tiff</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inputs/sample-b.tiff</span>
+<span class="w">  </span><span class="nt">outputs</span><span class="p">:</span><span class="w"> </span><span class="s">"outputs_{model_id}/{output_id}/{sample_id}.tiff"</span>
+<span class="w">  </span><span class="nt">blockwise</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">stats</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inputs/dataset_statistics.json</span>
 </code></pre></div>
+<p>Run <code>bioimageio predict &lt;model-source&gt;</code> from the same directory. To check the
+resolved input and output paths before running inference, add <code>--preview</code>.</p>
 
 
 

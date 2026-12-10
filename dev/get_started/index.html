@@ -536,7 +536,7 @@
   <a href="#test-modelenvironment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Test model+environment
+        Test a model in your active environment
       
     </span>
   </a>
@@ -547,7 +547,7 @@
   <a href="#cli-bioimageio-predict" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI: bioimageio predict
+        Predict from the CLI
       
     </span>
   </a>
@@ -558,7 +558,7 @@
   <a href="#python-bioimageiocorepredict" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Python: bioimageio.core.predict
+        Predict from Python
       
     </span>
   </a>
@@ -569,7 +569,7 @@
   <a href="#other-bioimageiocore-functionality" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Other bioimageio.core functionality
+        More resources
       
     </span>
   </a>
@@ -753,6 +753,8 @@
       
         
       
+        
+      
     
     
     
@@ -892,7 +894,7 @@
   <a href="#test-modelenvironment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Test model+environment
+        Test a model in your active environment
       
     </span>
   </a>
@@ -903,7 +905,7 @@
   <a href="#cli-bioimageio-predict" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI: bioimageio predict
+        Predict from the CLI
       
     </span>
   </a>
@@ -914,7 +916,7 @@
   <a href="#python-bioimageiocorepredict" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Python: bioimageio.core.predict
+        Predict from Python
       
     </span>
   </a>
@@ -925,7 +927,7 @@
   <a href="#other-bioimageiocore-functionality" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Other bioimageio.core functionality
+        More resources
       
     </span>
   </a>
@@ -974,166 +976,43 @@
   <h1>Get started</h1>
 
 <h2 id="finding-a-compatible-python-environment">Finding a compatible Python environment<a class="headerlink" href="#finding-a-compatible-python-environment" title="Anchor link to this section for reference">¤</a></h2>
-<p>For model inference you need a Python environment with the <code>bioimageio.core</code> package and model (framework) specific dependencies installed.
-You may choose to install <code>bioimageio.core</code> alongside (a) suitable framework(s) as optional dependencies with pip, e.g.:</p>
-<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>bioimageio.core<span class="o">[</span>pytorch,onnx<span class="o">]</span>
+<p>Model inference requires <code>bioimageio.core</code> and the framework for your model's weights.
+For PyTorch and ONNX models, install the corresponding extras.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"bioimageio.core[pytorch,onnx]"</span>
 </code></pre></div>
-<p>If you are not sure which framework you want to use this model with or the model comes with custom dependencies,
-you may choose to have the bioimageio Command Line Interface (CLI) create a suitable environment for a specific model,
-using <a href="https://github.com/conda-forge/miniforge">mini-forge</a> (or your favorite conda distribution).
-For more details on conda environments, <a href="https://conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html">checkout the conda docs</a>.
-First create/use any conda environment with <code>bioimageio.core&gt;0.9.6</code> in it:</p>
-<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>bioimageio<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="s2">"bioimageio.core&gt;0.9.6"</span>
+<p>If the model has custom dependencies or you are unsure which framework it needs,
+the bioimageio CLI can create and test an environment from the model description.
+With <a href="https://github.com/conda-forge/miniforge">Miniforge</a> or another conda distribution installed,
+create an environment for the CLI.</p>
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>bioimageio<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>bioimageio.core
 conda<span class="w"> </span>activate<span class="w"> </span>bioimageio
 </code></pre></div>
-<p>Choose a model source, e.g. a bioimage.io model id like "affable-shark" or a path/url to a bioimageio.yaml (often named rdf.yaml).
-Then use the bioimageio CLI (or <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.test_description">bioimageio.core.test_description</a>) to test the model.
-Use runtime-env=as-described to test each available weight format in the recommended conda environment that is installed on the fly if necessary:</p>
-<!-- TODO: execute during doc build -->
-
+<p>Choose a model ID such as <code>affable-shark</code>, or a path or URL to a <code>bioimageio.yaml</code> or <code>rdf.yaml</code> file.
+Use <code>--runtime-env=as-described</code> to test the model's weight formats in their recommended conda environments.</p>
 <div class="language-bash highlight"><pre><span></span><code>bioimageio<span class="w"> </span><span class="nb">test</span><span class="w"> </span>affable-shark<span class="w"> </span>--runtime-env<span class="o">=</span>as-described
 </code></pre></div>
-<p>The resulting report shows details of the tests performed in the respective conda environments.
-Inspecting the report, choose a conda environment that passed all tests.
-The conda environments will be named by the SHA-256 value of the generated conda environment.yaml, e.g. "95227f474ca45b024cf315edb4101e4919199d0a79ef5ff1eb474dc8ce1ec4d8".</p>
-<p>You may want to rename or clone your chosen conda environment:</p>
-<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>activate<span class="w"> </span>base
-conda<span class="w"> </span>rename<span class="w"> </span>-n<span class="w"> </span>95227f474ca45b024cf315edb4101e4919199d0a79ef5ff1eb474dc8ce1ec4d8<span class="w"> </span>bioimageio-affable-shark
-conda<span class="w"> </span>activate<span class="w"> </span>bioimageio-affable-shark
+<p>The report lists each test result and the conda environment used. Copy the environment name
+from a passing result and activate it. The name is the SHA-256 hash of the generated environment YAML.</p>
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>activate<span class="w"> </span><span class="s2">"environment-name-from-report"</span>
 </code></pre></div>
-<h2 id="test-modelenvironment">Test model+environment<a class="headerlink" href="#test-modelenvironment" title="Anchor link to this section for reference">¤</a></h2>
-<p>Test a bioimageio compatible model, e.g. "affable-shark" in an active Python environment:</p>
-<div class="language-ansi highlight"><pre><span></span><code>bioimageio test affable-shark
-<span class=" -Color -Color-Green">0:00:01.710796</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
-<span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
-<span class=" -Color -Color-Bold"> 'test',</span>
-<span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:01.711639</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
-<span class=" -Color -Color-Bold">{'test': {'source': 'affable-shark'}}</span>
-<span class=" -Color -Color-Green">0:00:01.711880</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
-<span class=" -Color -Color-Bold">{'test': {'determinism': 'seed_only',</span>
-<span class=" -Color -Color-Bold">          'devices': None,</span>
-<span class=" -Color -Color-Bold">          'format_version': 'discover',</span>
-<span class=" -Color -Color-Bold">          'runtime_env': 'currently-active',</span>
-<span class=" -Color -Color-Bold">          'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">          'stop_early': False,</span>
-<span class=" -Color -Color-Bold">          'summary': ['display'],</span>
-<span class=" -Color -Color-Bold">          'weight_format': 'all',</span>
-<span class=" -Color -Color-Bold">          'working_dir': None}}</span>
-<span class=" -Color -Color-Green">0:00:03.133508</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
-<span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:04.547437</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:01:28.647804</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:30.341016</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.83, forward time per call: cpu: 0.83</span>
-<span class=" -Color -Color-Green">0:01:30.837591</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:31.610456</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
-<span class=" -Color -Color-Green">0:01:31.610687</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
-<span class=" -Color -Color-Green">0:01:33.329646</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 1.7, forward time per call: cpu: 0.85</span>
-<span class=" -Color -Color-Green">0:01:33.819314</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'pytorch_state_dict' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
-<span class=" -Color -Color-Green">0:01:33.820592</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-<span class=" -Color -Color-Green">0:01:34.207774</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
-<span class=" -Color -Color-Green">0:01:34.684902</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
-/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-  warnings.warn(
-<span class=" -Color -Color-Green">0:01:35.859046</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.85, forward time per call: cpu: 0.85</span>
-<span class=" -Color -Color-Green">0:01:36.359130</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
-/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-  warnings.warn(
-<span class=" -Color -Color-Green">0:01:37.130588</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">Calculated chunk shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}} (512 KiB) for block shape {'input0': {'batch': 1, 'channel': 1, 'y': 256, 'x': 256}} and sample shape {'input0': {'batch': 2, 'channel': 1, 'y': 256, 'x': 256}}</span>
-<span class=" -Color -Color-Green">0:01:37.130813</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">block</span> - <span class=" -Color -Color-Bold">using blockwise_processing_mode='parallel' within each of the 2 input chunks</span>
-<span class=" -Color -Color-Green">0:01:38.785440</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 2}, forward time: cpu: 1.6, forward time per call: cpu: 0.82</span>
-<span class=" -Color -Color-Green">0:01:39.285699</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_resource_tests</span> - <span class=" -Color -Color-Bold">Testing inference with 'torchscript' for 6 different inputs (B, N): {(1, 2), (2, 1), (1, 1), (2, 0), (2, 2), (1, 0)}</span>
-<span class=" -Color -Color-Green">0:01:39.287046</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with TorchscriptModelAdapter adapter</span>
-/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-  warnings.warn(
-<span class=" -Color -Color-Green">0:01:39.667567</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {}, forward time: , forward time per call: </span>
-
-
- ✔️               bioimageio format validation                                               
- ─────────────────────────────────────────────────────────────────────────────────────────── 
- status           passed                                                                     
- source           https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml 
- id               affable-shark                                                              
- version          1.2                                                                        
- applied format   model 0.5.15                                                               
- bioimageio.core  0.12.0                                                                     
- bioimageio.spec  0.5.15.0                                                                   
-
-
-
-     Location                    Details                                                                                                
- ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
- ✔️                              Successfully created ModelDescr instance.                                                              
- ✔️                              bioimageio.spec format validation model 0.5.15                                                         
- ✔️  weights.pytorch_state_dict  Reproduce test outputs from test inputs (pytorch_state_dict)                                           
- ℹ   weights.pytorch_state_dict  Output output0: all elements agree with expected values.                                               
-     weights.pytorch_state_dict  recommended conda environment (Reproduce test outputs from test inputs (pytorch_state_dict))           
-                                 See Recommended Conda Environment 1 below.                                                             
-     weights.pytorch_state_dict  conda compare (Reproduce test outputs from test inputs (pytorch_state_dict))                           
-                                 See Conda Environment Comparison 1 below.                                                              
- ✔️  weights.pytorch_state_dict  Reproduce test outputs from test inputs blockwise (pytorch_state_dict)                                 
- ℹ   weights.pytorch_state_dict  Duplicated test inputs along the singleton batch dimension for blockwise reproduction.                 
- ℹ   weights.pytorch_state_dict  Output output0: all elements agree with expected values.                                               
-     weights.pytorch_state_dict  recommended conda environment (Reproduce test outputs from test inputs blockwise (pytorch_state_dict)) 
-                                 See Recommended Conda Environment 1 below.                                                             
-     weights.pytorch_state_dict  conda compare (Reproduce test outputs from test inputs blockwise (pytorch_state_dict))                 
-                                 See Conda Environment Comparison 1 below.                                                              
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 1 and size parameter n: 0                 
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 1 and size parameter n: 1                 
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 1 and size parameter n: 2                 
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 2 and size parameter n: 0                 
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 2 and size parameter n: 1                 
- ✔️  weights.pytorch_state_dict  Run pytorch_state_dict inference for inputs with batch_size: 2 and size parameter n: 2                 
- ✔️  weights.torchscript         Reproduce test outputs from test inputs (torchscript)                                                  
- ℹ   weights.torchscript         Output output0: all elements agree with expected values.                                               
-     weights.torchscript         recommended conda environment (Reproduce test outputs from test inputs (torchscript))                  
-                                 See Recommended Conda Environment 1 below.                                                             
-     weights.torchscript         conda compare (Reproduce test outputs from test inputs (torchscript))                                  
-                                 See Conda Environment Comparison 1 below.                                                              
- ✔️  weights.torchscript         Reproduce test outputs from test inputs blockwise (torchscript)                                        
- ℹ   weights.torchscript         Duplicated test inputs along the singleton batch dimension for blockwise reproduction.                 
- ℹ   weights.torchscript         Output output0: all elements agree with expected values.                                               
-     weights.torchscript         recommended conda environment (Reproduce test outputs from test inputs blockwise (torchscript))        
-                                 See Recommended Conda Environment 1 below.                                                             
-     weights.torchscript         conda compare (Reproduce test outputs from test inputs blockwise (torchscript))                        
-                                 See Conda Environment Comparison 1 below.                                                              
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 1 and size parameter n: 0                        
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 1 and size parameter n: 1                        
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 1 and size parameter n: 2                        
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 2 and size parameter n: 0                        
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 2 and size parameter n: 1                        
- ✔️  weights.torchscript         Run torchscript inference for inputs with batch_size: 2 and size parameter n: 2                        
-
-Recommended Conda Environment 1
-
- %YAML 1.2                                                                                                                                                                                              
- ---                                                                                                                                                                                                    
- channels:                                                                                                                                                                                              
-   - conda-forge                                                                                                                                                                                        
-   - nodefaults                                                                                                                                                                                         
- dependencies:                                                                                                                                                                                          
-   - conda-forge::bioimageio.core&gt;=0.9.4                                                                                                                                                                
-   - mkl ==2024.0.0                                                                                                                                                                                     
-   - numpy &lt;2                                                                                                                                                                                           
-   - pip                                                                                                                                                                                                
-   - pytorch==1.13.0                                                                                                                                                                                    
-   - setuptools &lt;70.0.0                                                                                                                                                                                 
-   - torchvision==0.14.0                                                                                                                                                                                
-
-Conda Environment Comparison 1
-
- Failed to run `conda compare`: [Errno 2] No such file or directory: 'conda'                                                                                                                            
+<h2 id="test-modelenvironment">Test a model in your active environment<a class="headerlink" href="#test-modelenvironment" title="Anchor link to this section for reference">¤</a></h2>
+<p>With the required framework installed, run the model's tests in your current environment.</p>
+<div class="language-bash highlight"><pre><span></span><code>bioimageio<span class="w"> </span><span class="nb">test</span><span class="w"> </span>affable-shark
 </code></pre></div>
-<p>To test your model replace the already published model identifier 'affabl-shark' with a local folder or path to a bioimageio.yaml file.
-Check out the <a href="https://bioimage-io.github.io/spec-bioimage-io">bioimageio.spec documentation</a> for more information on the bioimage.io metadata description format.</p>
-<p>The Python equivalent would be:</p>
-<p></p>
-<h2 id="cli-bioimageio-predict">CLI: bioimageio predict<a class="headerlink" href="#cli-bioimageio-predict" title="Anchor link to this section for reference">¤</a></h2>
-<p>You can use the <code>bioimageio</code> Command Line Interface (CLI) provided by the <code>bioimageio.core</code> package to run prediction with a bioimageio compatible model in a <a href="#finding-a-compatible-python-environment">suitable Python environment</a>.</p>
+<p>To test a local model, replace <code>affable-shark</code> with the path to its description file.
+The metadata format is documented in <a href="https://bioimage-io.github.io/spec-bioimage-io/">bioimageio.spec</a>.</p>
+<p>In Python, call <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.test_description">bioimageio.core.test_description</a>.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bioimageio.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">test_description</span>
+
+<span class="n">summary</span> <span class="o">=</span> <span class="n">test_description</span><span class="p">(</span><span class="s2">"affable-shark"</span><span class="p">)</span>
+<span class="n">summary</span><span class="o">.</span><span class="n">display</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="cli-bioimageio-predict">Predict from the CLI<a class="headerlink" href="#cli-bioimageio-predict" title="Anchor link to this section for reference">¤</a></h2>
+<p>Run predictions in a <a href="#finding-a-compatible-python-environment">compatible Python environment</a>.</p>
 <div class="language-ansi highlight"><pre><span></span><code>bioimageio predict --help
-usage: bioimageio predict [-h] [--inputs list[{str,list[str]}]] [--outputs {str,tuple[str,...]}] [--overwrite | --no-overwrite] [--blockwise {bool,int}] [--stats Path] [--preview | --no-preview]
-                          [--weight-format {keras_hdf5,onnx,pytorch_state_dict,tensorflow_saved_model_bundle,torchscript,any}] [--devices {list[str],null}] [--server {str,null}]
-                          [--pre-post-processing-location {local,remote}] [--dataset_fits_in_memory | --no-dataset_fits_in_memory] [--example | --no-example]
+usage: bioimageio predict [-h] [--sha256 {Sha256,null}] [--inputs list[{str,list[str]}]] [--outputs {str,tuple[str,...]}] [--overwrite | --no-overwrite] [--blockwise {bool,int}] [--stats Path]
+                          [--preview | --no-preview] [--weight-format {keras_hdf5,onnx,pytorch_state_dict,tensorflow_saved_model_bundle,torchscript,any}] [--devices {list[str],null}]
+                          [--server {str,null}] [--pre-post-processing-location {local,remote}] [--dataset_fits_in_memory | --no-dataset_fits_in_memory] [--example | --no-example]
                           SOURCE
 
 Run inference on your data with a bioimage.io model.
@@ -1144,6 +1023,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --sha256 {Sha256,null}
+                        Expected SHA-256 checksum of the source file. (default: null)
   --inputs, --input list[{str,list[str]}]
                         Model input sample paths (for each input tensor)
 
@@ -1158,8 +1039,7 @@ options:
 
                         Example inputs to process sample 'a' and 'b'
                         for a model expecting a 'raw' and a 'mask' input tensor:
-                        --inputs="[[\"a_raw.tif\",\"a_mask.tif\"],[\"b_raw.tif\",\"b_mask.tif\"]]"
-                        (Note that JSON double quotes need to be escaped.)
+                        `--inputs '[["a_raw.tif", "a_mask.tif"], ["b_raw.tif", "b_mask.tif"]]'`
 
                         Alternatively a `bioimageio-cli.yaml` (or `bioimageio-cli.json`) file
                         may provide the arguments, e.g.:
@@ -1171,7 +1051,7 @@ options:
                         ```
 
                         `.npy` and any file extension supported by imageio are supported.
-                         Aavailable formats are listed at
+                        Available formats are listed at
                         https://imageio.readthedocs.io/en/stable/formats/index.html#all-formats.
                         Some formats have additional dependencies.
 
@@ -1191,7 +1071,7 @@ options:
                         Process inputs blockwise
 
                         - If an integer is given, it is used as the blocksize parameter 'n' for blockwise processing.
-                        The blockize parameter determines the block size along axes with parameterized input size
+                        The block size parameter determines the block size along axes with parameterized input size
                         by adding n*step_size to the minimum valid input size.
                         - If `True`, the blocksize parameter is set to 10.
                         - If `False`, inputs are processed as a whole without blocking.
@@ -1231,190 +1111,43 @@ options:
 
                           (default: False)
 </code></pre></div>
-<p>Create a local example and run prediction locally:</p>
-<div class="language-ansi highlight"><pre><span></span><code>bioimageio predict affable-shark --example
-<span class=" -Color -Color-Green">0:00:01.701239</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
-<span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
-<span class=" -Color -Color-Bold"> 'predict',</span>
-<span class=" -Color -Color-Bold"> 'affable-shark',</span>
-<span class=" -Color -Color-Bold"> '--example']</span>
-<span class=" -Color -Color-Green">0:00:01.702160</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
-<span class=" -Color -Color-Bold">{'predict': {'example': True, 'source': 'affable-shark'}}</span>
-<span class=" -Color -Color-Green">0:00:01.702451</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
-<span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
-<span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
-<span class=" -Color -Color-Bold">             'devices': None,</span>
-<span class=" -Color -Color-Bold">             'example': True,</span>
-<span class=" -Color -Color-Bold">             'inputs': ['{input_id}/001.tif'],</span>
-<span class=" -Color -Color-Bold">             'outputs': 'outputs_{model_id}/{output_id}/{sample_id}.tif',</span>
-<span class=" -Color -Color-Bold">             'overwrite': False,</span>
-<span class=" -Color -Color-Bold">             'pre_post_processing_location': 'local',</span>
-<span class=" -Color -Color-Bold">             'preview': False,</span>
-<span class=" -Color -Color-Bold">             'server': None,</span>
-<span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">             'stats': 'precomputed_statistics.json',</span>
-<span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.715460</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
-<span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.453351</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:00:01.725011</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
-<span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
-<span class=" -Color -Color-Bold"> 'predict',</span>
-<span class=" -Color -Color-Bold"> '--preview',</span>
-<span class=" -Color -Color-Bold"> '--overwrite',</span>
-<span class=" -Color -Color-Bold"> '--blockwise=False',</span>
-<span class=" -Color -Color-Bold"> '--stats=affable-shark_example/precomputed_statistics.json',</span>
-<span class=" -Color -Color-Bold"> '--inputs=[["affable-shark_example/input0/001.tif"]]',</span>
-<span class=" -Color -Color-Bold"> '--outputs=affable-shark_example/outputs/{output_id}/{sample_id}.tif',</span>
-<span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:01.726372</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
-<span class=" -Color -Color-Bold">{'predict': {'blockwise': 'False',</span>
-<span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
-<span class=" -Color -Color-Bold">             'outputs': ['affable-shark_example/outputs/{output_id}/{sample_id}.tif'],</span>
-<span class=" -Color -Color-Bold">             'overwrite': True,</span>
-<span class=" -Color -Color-Bold">             'preview': True,</span>
-<span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json'}}</span>
-<span class=" -Color -Color-Green">0:00:01.726720</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
-<span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
-<span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
-<span class=" -Color -Color-Bold">             'devices': None,</span>
-<span class=" -Color -Color-Bold">             'example': False,</span>
-<span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
-<span class=" -Color -Color-Bold">             'outputs': ('affable-shark_example/outputs/{output_id}/{sample_id}.tif',),</span>
-<span class=" -Color -Color-Bold">             'overwrite': True,</span>
-<span class=" -Color -Color-Bold">             'pre_post_processing_location': 'local',</span>
-<span class=" -Color -Color-Bold">             'preview': True,</span>
-<span class=" -Color -Color-Bold">             'server': None,</span>
-<span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json',</span>
-<span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.466306</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
-<span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.190349</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-🛈 bioimageio prediction preview structure:
-{'{sample_id}': {'inputs': {'{input_id}': '&lt;input path&gt;'},
-                 'outputs': {'{output_id}': '&lt;output path&gt;'}}}
-🔎 bioimageio prediction preview output:
-{'1': {'inputs': {'input0': PosixPath('affable-shark_example/input0/001.tif')},
-       'outputs': {'output0': PosixPath('affable-shark_example/outputs/output0/1.tif')}}}
-<span class=" -Color -Color-Green">0:00:01.724843</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">starting CLI with arguments:</span>
-<span class=" -Color -Color-Bold">['/opt/hostedtoolcache/Python/3.13.18/x64/bin/bioimageio',</span>
-<span class=" -Color -Color-Bold"> 'predict',</span>
-<span class=" -Color -Color-Bold"> '--overwrite',</span>
-<span class=" -Color -Color-Bold"> '--blockwise=False',</span>
-<span class=" -Color -Color-Bold"> '--stats=affable-shark_example/precomputed_statistics.json',</span>
-<span class=" -Color -Color-Bold"> '--inputs=[["affable-shark_example/input0/001.tif"]]',</span>
-<span class=" -Color -Color-Bold"> '--outputs=affable-shark_example/outputs/{output_id}/{sample_id}.tif',</span>
-<span class=" -Color -Color-Bold"> 'affable-shark']</span>
-<span class=" -Color -Color-Green">0:00:01.726134</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">loaded CLI input:</span>
-<span class=" -Color -Color-Bold">{'predict': {'blockwise': 'False',</span>
-<span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
-<span class=" -Color -Color-Bold">             'outputs': ['affable-shark_example/outputs/{output_id}/{sample_id}.tif'],</span>
-<span class=" -Color -Color-Bold">             'overwrite': True,</span>
-<span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json'}}</span>
-<span class=" -Color -Color-Green">0:00:01.726487</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">cli</span> - <span class=" -Color -Color-Bold">executing CLI command:</span>
-<span class=" -Color -Color-Bold">{'predict': {'blockwise': False,</span>
-<span class=" -Color -Color-Bold">             'dataset_fits_in_memory': False,</span>
-<span class=" -Color -Color-Bold">             'devices': None,</span>
-<span class=" -Color -Color-Bold">             'example': False,</span>
-<span class=" -Color -Color-Bold">             'inputs': [['affable-shark_example/input0/001.tif']],</span>
-<span class=" -Color -Color-Bold">             'outputs': ('affable-shark_example/outputs/{output_id}/{sample_id}.tif',),</span>
-<span class=" -Color -Color-Bold">             'overwrite': True,</span>
-<span class=" -Color -Color-Bold">             'pre_post_processing_location': 'local',</span>
-<span class=" -Color -Color-Bold">             'preview': False,</span>
-<span class=" -Color -Color-Bold">             'server': None,</span>
-<span class=" -Color -Color-Bold">             'source': 'affable-shark',</span>
-<span class=" -Color -Color-Bold">             'stats': 'affable-shark_example/precomputed_statistics.json',</span>
-<span class=" -Color -Color-Bold">             'weight_format': 'any'}}</span>
-<span class=" -Color -Color-Green">0:00:02.466471</span> | <span class=" -Color -Color-Bold -Color-Bold-Yellow">WARNING </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold -Color-Bold-Yellow">BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml: Client error '404 Not Found' for url 'https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/bioimageio.yaml'</span>
-<span class=" -Color -Color-Bold -Color-Bold-Yellow">For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404</span>
-<span class=" -Color -Color-Green">0:00:03.580742</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io_utils</span> - <span class=" -Color -Color-Bold">loaded affable-shark from https://hypha.aicell.io/bioimage-io/artifacts/affable-shark/files/rdf.yaml</span>
-<span class=" -Color -Color-Green">0:00:04.999845</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_prediction_pipeline</span> - <span class=" -Color -Color-Bold">Created prediction pipeline for 'NucleiSegmentationBoundaryModel' with PytorchModelAdapter adapter</span>
-
-predict with affable-shark:   0%|          | 0/1 [00:00&lt;?, ?sample/s]<span class=" -Color -Color-Green">0:00:05.330246</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Loaded tensor Frozen({'batch': 1, 'channel': 1, 'y': 256, 'x': 256}) with tifffile</span>
-<span class=" -Color -Color-Green">0:00:05.549902</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">io</span> - <span class=" -Color -Color-Bold">Saving tensor to affable-shark_example/outputs/output0/1.tif with tifffile</span>
-
-predict with affable-shark: 100%|██████████| 1/1 [00:01&lt;00:00,  1.24s/sample]
-predict with affable-shark: 100%|██████████| 1/1 [00:01&lt;00:00,  1.24s/sample]
-<span class=" -Color -Color-Green">0:00:06.561825</span> | <span class=" -Color -Color-Bold">INFO    </span> | <span class=" -Color -Color-Cyan">_model_adapter</span> - <span class=" -Color -Color-Bold">model adapter stats: forward calls: {'cpu': 1}, forward time: cpu: 0.99, forward time per call: cpu: 0.99</span>
-🎉 Sucessfully ran example prediction!
-To predict the example input using the CLI example config file affable-shark_example/bioimageio-cli.yaml, execute `bioimageio predict` from affable-shark_example:
-$ cd affable-shark_example
-$ bioimageio predict "affable-shark"
-
-Alternatively run the following command in the current workind directory, not the example folder:
-$ bioimageio predict --overwrite --blockwise=False --stats="affable-shark_example/precomputed_statistics.json" --inputs="[[\"affable-shark_example/input0/001.tif\"]]" --outputs="affable-shark_example/outputs/{output_id}/{sample_id}.tif" "affable-shark"
-(note that a local 'bioimageio-cli.json' or 'bioimageio-cli.yaml' may interfere with this)
+<p>Download the model's example inputs and run a prediction with them.</p>
+<div class="language-bash highlight"><pre><span></span><code>bioimageio<span class="w"> </span>predict<span class="w"> </span>affable-shark<span class="w"> </span>--example
 </code></pre></div>
-<h2 id="python-bioimageiocorepredict">Python: bioimageio.core.predict<a class="headerlink" href="#python-bioimageiocorepredict" title="Anchor link to this section for reference">¤</a></h2>
-<p>Here is a code snippet to get started deploying a model in Python using the test sample provided by the model description:</p>
+<h2 id="python-bioimageiocorepredict">Predict from Python<a class="headerlink" href="#python-bioimageiocorepredict" title="Anchor link to this section for reference">¤</a></h2>
+<p>Load the test sample provided by the model description and run a prediction.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bioimageio.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model_description</span><span class="p">,</span> <span class="n">predict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bioimageio.core.digest_spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_test_input_sample</span>
 
-<span class="n">model_descr</span> <span class="o">=</span> <span class="n">load_model_description</span><span class="p">(</span><span class="s2">"&lt;model.yaml or model.zip path or URL&gt;"</span><span class="p">)</span>
+<span class="n">model_descr</span> <span class="o">=</span> <span class="n">load_model_description</span><span class="p">(</span><span class="s2">"affable-shark"</span><span class="p">)</span>
 <span class="n">input_sample</span> <span class="o">=</span> <span class="n">get_test_input_sample</span><span class="p">(</span><span class="n">model_descr</span><span class="p">)</span>
 <span class="n">output_sample</span> <span class="o">=</span> <span class="n">predict</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model_descr</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="n">input_sample</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="python-predict-your-own-data">Python: predict your own data<a class="headerlink" href="#python-predict-your-own-data" title="Anchor link to this section for reference">¤</a></h3>
+<h3 id="python-predict-your-own-data">Predict on your own data<a class="headerlink" href="#python-predict-your-own-data" title="Anchor link to this section for reference">¤</a></h3>
+<p>For a model with one input tensor, pass the path to your image directly.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bioimageio.core.digest_spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_sample_for_model</span>
 
 <span class="n">input_sample</span> <span class="o">=</span> <span class="n">create_sample_for_model</span><span class="p">(</span>
     <span class="n">model_descr</span><span class="p">,</span>
-    <span class="n">inputs</span><span class="o">=</span><span class="p">{{</span><span class="s2">"raw"</span><span class="p">:</span> <span class="s2">"&lt;path to your input image&gt;"</span><span class="p">}}</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="s2">"path/to/input.tiff"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">output_sample</span> <span class="o">=</span> <span class="n">predict</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model_descr</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="n">input_sample</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="python-prediction-options">Python: prediction options<a class="headerlink" href="#python-prediction-options" title="Anchor link to this section for reference">¤</a></h3>
-<p>For model inference from within Python these options are available:</p>
+<p>For models with multiple input tensors, pass a dictionary that maps each input tensor ID
+in the model description to its image path.</p>
+<h3 id="python-prediction-options">Prediction options<a class="headerlink" href="#python-prediction-options" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
-<li><a class="autorefs autorefs-internal" href="../api/#bioimageio.core.predict">bioimageio.core.predict</a> to run inference on a single sample/image.</li>
-<li><a class="autorefs autorefs-internal" href="../api/#bioimageio.core.predict_many">bioimageio.core.predict_many</a> to run inference on a set of samples.</li>
-<li><a class="autorefs autorefs-internal" href="../api/#bioimageio.core.create_prediction_pipeline">bioimageio.core.create_prediction_pipeline</a> for reusing the instatiated model and more fine-grain control over the inference process this function creates a suitable <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.PredictionPipeline">bioimageio.core.PredictionPipeline</a> for more advanced use.</li>
+<li>Use <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.predict">bioimageio.core.predict</a> for one sample.</li>
+<li>Use <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.predict_many">bioimageio.core.predict_many</a> for multiple samples.</li>
+<li>Use <a class="autorefs autorefs-internal" href="../api/#bioimageio.core.create_prediction_pipeline">bioimageio.core.create_prediction_pipeline</a> to reuse a loaded model and control how inference runs.</li>
 </ul>
-<h2 id="other-bioimageiocore-functionality">Other bioimageio.core functionality<a class="headerlink" href="#other-bioimageiocore-functionality" title="Anchor link to this section for reference">¤</a></h2>
-<h3 id="cli-bioimageio-commands">CLI: bioimageio commands<a class="headerlink" href="#cli-bioimageio-commands" title="Anchor link to this section for reference">¤</a></h3>
-<p>To get an overview of available commands:</p>
-<div class="language-ansi highlight"><pre><span></span><code>bioimageio --help
-usage: bioimageio [-h] {validate-format,test,package,predict,predict-block-artifacts,update-format,update-hashes,add-weights,empty-cache,server} ...
-
-bioimageio - CLI for bioimage.io resources 🦒
-
-library versions:
-  bioimageio.core 0.12.0
-  bioimageio.spec 0.5.15.0
-
-spec format versions:
-        model RDF 0.5.15
-      dataset RDF 0.3.4
-     notebook RDF 0.3.4
-
-options:
-  -h, --help            show this help message and exit
-
-subcommands:
-  {validate-format,test,package,predict,predict-block-artifacts,update-format,update-hashes,add-weights,empty-cache,server}
-    validate-format     Validate the meta data format of a bioimageio resource.
-    test                Test a bioimageio resource (beyond meta data formatting).
-    package             Save a resource's metadata with its associated files.
-    predict             Run inference on your data with a bioimage.io model.
-    predict-block-artifacts
-                        Command to inspect block artifacts by subtracting the combined, blockwise predictions from a whole sample prediction.
-
-                        Note:
-                            - This command intentionally uses a small blocksize (default: 1) to create block artifacts for testing purposes.
-                            - Typical sources of block artifacts include:
-                                - Described halo is smaller than the model's receptive field
-                                - Normalization layers inside the network cannot aggregate statistics over the whole sample.
-    update-format       Update the metadata format to the latest format version.
-    update-hashes       Create a bioimageio.yaml description with updated file hashes.
-    add-weights         Add additional weights to a model description by converting from available formats.
-    empty-cache         Empty the bioimageio cache directory.
-    server              Start a server to connect to with remote model adapters or remote prediction pipelines.
-</code></pre></div>
-<h3 id="python-api-docs">Python: API docs<a class="headerlink" href="#python-api-docs" title="Anchor link to this section for reference">¤</a></h3>
-<p>See <a class="autorefs autorefs-internal" href="../api/#bioimageio.core">bioimageio.core</a>.</p>
+<p>When you pass an open prediction pipeline to <code>predict</code>, compute the result with
+<code>output_sample.as_numpy()</code> before closing the pipeline.</p>
+<h2 id="other-bioimageiocore-functionality">More resources<a class="headerlink" href="#other-bioimageiocore-functionality" title="Anchor link to this section for reference">¤</a></h2>
+<h3 id="cli-bioimageio-commands">CLI commands<a class="headerlink" href="#cli-bioimageio-commands" title="Anchor link to this section for reference">¤</a></h3>
+<p>See the <a href="../cli/">CLI guide</a> for all commands and configuration options.</p>
+<h3 id="python-api-docs">Python API<a class="headerlink" href="#python-api-docs" title="Anchor link to this section for reference">¤</a></h3>
+<p>See the <a href="../api/">API reference</a> for Python functions and classes.</p>
 
 
 

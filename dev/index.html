@@ -653,6 +653,8 @@
       
         
       
+        
+      
     
     
     
@@ -912,19 +914,21 @@ and compute selected dataset statistics used for preprocessing.</p>
 </ul>
 <h2 id="use-of-ai">Use of AI<a class="headerlink" href="#use-of-ai" title="Anchor link to this section for reference">¤</a></h2>
 <p>This project is AI assisted,
-see <a href="aidecl.yaml">aidecl.yaml</a> (following <a href="https://ai-declaration.org/">AI Declaration Format</a>) for details.</p>
+see <a href="https://github.com/bioimage-io/core-bioimage-io-python/blob/main/aidecl.yaml">aidecl.yaml</a>
+(following <a href="https://ai-declaration.org/">AI Declaration Format</a>) for details.</p>
 <h2 id="set-up-development-environment">Set up Development Environment<a class="headerlink" href="#set-up-development-environment" title="Anchor link to this section for reference">¤</a></h2>
 <p>To set up a development environment run the following commands:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="go">conda create -n core python=$(grep -E '^requires-python' pyproject.toml | grep -oE '[0-9]+\.[0-9]+')</span>
 <span class="go">conda activate core</span>
-<span class="go">pip install -e .[dev,partners]</span>
+<span class="go">pip install -e ".[dev,partners]"</span>
 </code></pre></div>
 <h3 id="joint-development-of-bioimageiospec-and-bioimageiocore">Joint development of bioimageio.spec and bioimageio.core<a class="headerlink" href="#joint-development-of-bioimageiospec-and-bioimageiocore" title="Anchor link to this section for reference">¤</a></h3>
-<p>Assuming <a href="https://github.com/bioimage-io/spec-bioimage-io">spec-bioimage-io</a> is cloned to the parent folder
-a joint development environment can be created with the following commands:</p>
+<p>Clone <a href="https://github.com/bioimage-io/spec-bioimage-io">spec-bioimage-io</a> next to this repository
+and check out a version that matches the <code>bioimageio.spec</code> requirement in <code>pyproject.toml</code>.
+Install both repositories in editable mode.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="go">conda create -n core python=$(grep -E '^requires-python' pyproject.toml | grep -oE '[0-9]+\.[0-9]+')</span>
 <span class="go">conda activate core</span>
-<span class="go">pip install -e .[dev,partners] -e ../spec-bioimage-io[dev]</span>
+<span class="go">pip install -e ".[dev,partners]" -e "../spec-bioimage-io[dev]"</span>
 </code></pre></div>
 <h2 id="logging-level">Logging level<a class="headerlink" href="#logging-level" title="Anchor link to this section for reference">¤</a></h2>
 <p><code>bioimageio.spec</code> and <code>bioimageio.core</code> use <a href="https://github.com/Delgan/loguru">loguru</a> for logging, hence the logging level

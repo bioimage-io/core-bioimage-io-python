@@ -488,6 +488,8 @@
       
         
       
+        
+      
     
     
     
@@ -653,6 +655,29 @@
 
   <h1>Changelog</h1>
 
+<h3 id="0121-not-yet-released">0.12.1 (not yet released)<a class="headerlink" href="#0121-not-yet-released" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>support <code>zero_mean_unit_variance</code> with <code>scale: mad</code>: new measures <code>SampleMad</code> and <code>DatasetMad</code>
+  (unscaled median absolute deviation; dataset MAD exact with <code>dataset_fits_in_memory=True</code>,
+  otherwise estimated as the mean of sample MADs). Like other statistics, they can be precomputed
+  and passed in (e.g. computed on a center region), see <code>fixed_dataset_statistics</code> of <code>create_prediction_pipeline</code>.</li>
+<li>add <code>bioimageio.core.stardist_utils</code> module to native stardist models to bioimageio.</li>
+<li>bump spec to 0.5.17.0</li>
+<li>support <code>blockwise</code> flag of custom processing: <code>blockwise: false</code> creates a <code>CustomProcessingSamplewise</code> operator
+  that is applied to the whole sample (e.g. after output blocks are assembled).</li>
+<li>rename <code>CustomProcessing</code> to <code>CustomProcessingBlockwise</code> and <code>SimpleOperator</code> to <code>SimpleBlockwiseOperator</code>
+  (and add <code>SimpleSamplewiseOperator</code>)</li>
+<li>apply <code>CustomProcessingBlockwise</code> with output halo (when used for custom postprocessing,
+   custom preprocessing is not specified in spec yet)</li>
+<li>rename <code>Tensor.resize_to</code> to <code>Tensor.crop_or_pad_to</code> to avoid confusion with rescaling
+  (<code>Tensor.resize_to</code> is a deprecated alias)</li>
+<li>sample and dataset statistics exclude padding added to compensate for the model's halo:
+  <code>Tensor.padding</code> records padding (added by <code>Tensor.pad</code>, reduced by indexing, e.g. <code>Tensor.crop_halo</code>,
+  and mapped from model inputs to outputs by the <code>PredictionPipeline</code>); statistics are computed on the
+  unpadded region (<code>Tensor.crop_padding()</code>). <code>Sample.padding</code> and <code>Sample.crop_padding()</code> are convenience
+  accessors for all members. Previously, e.g. <code>scale_range</code> percentiles were computed
+  on the padded input, so padded predictions differed from unpadded ones.</li>
+</ul>
 <h3 id="0120">0.12.0<a class="headerlink" href="#0120" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>bump spec to 0.5.15.0</li>
@@ -755,9 +780,10 @@
 <li>fixes:</li>
 <li>CLI<ul>
 <li>improved handling of summary argument to not create a path with brackets when given a list of paths.</li>
-<li>improved backward compatibility when runnig tests for models specifying an older bioimageio.core version in their environment.
-This is relevant when using <code>runtime_env="as-described"</code>.
-It works by simply trying option <code>--summary</code> (new option name) and <code>--summary-path</code> (outdated option name)</li>
+<li>improved backward compatibility when runnig tests for models specifying an older bioimageio.core version
+  in their environment.
+  This is relevant when using <code>runtime_env="as-described"</code>.
+  It works by simply trying option <code>--summary</code> (new option name) and <code>--summary-path</code> (outdated option name)</li>
 </ul>
 </li>
 </ul>
