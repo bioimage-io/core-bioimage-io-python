@@ -83,11 +83,17 @@ from ._prediction_pipeline import (
 )
 from ._utils import compare
 from .commands import WeightFormatArgAll, WeightFormatArgAny, package, test
-from .common import MemberId, SampleId, SupportedWeightsFormat
+from .common import MemberId, RescaleMode, SampleId, SupportedWeightsFormat
 from .digest_spec import create_sample_for_model, get_member_ids
 from .io import load_stat, save_sample, save_stat
 from .proc_setup import get_required_dataset_measures
 from .remote_backends import create_remote_model_adapter
+from .rescaling import (
+    DEFAULT_RESCALE_ORDER,
+    DEFAULT_RESCALE_TOLERANCE,
+    plan_input_rescaling,
+    rescale_sample_inputs,
+)
 from .sample import Sample
 from .stat_calculators import compute_dataset_measures
 from .stat_measures import Measure, MeasureValue, Stat
@@ -555,6 +561,38 @@ class PredictCmd(CmdBase, WithSource):
     Note: Currently this only makes a difference for quantiles that are estimated from sample quantiles for OOM computation.
     """
 
+    rescale: RescaleMode = "auto"
+    """Rescale inputs to the physical pixel sizes of the model
+    (and outputs back to the original pixel sizes).
+
+    - `auto`: Rescale if the input images and the model specify physical pixel sizes.
+    - `only-inputs`: Rescale inputs, but not outputs. Fail if pixel sizes are missing.
+    - `inputs-and-outputs`: Rescale inputs and outputs. Fail if pixel sizes are missing.
+    - `none`: Do not rescale.
+
+    Only space and time axes are rescaled.
+    Note: Dataset statistics written to `--stats` are computed from rescaled inputs.
+     """
+
+    rescale_tolerance: float = Field(
+        DEFAULT_RESCALE_TOLERANCE,
+        ge=0,
+        alias="rescale-tolerance",
+        validation_alias=AliasChoices("rescale-tolerance", "rescale_tolerance"),
+    )
+    """Relative tolerance of pixel size mismatches that are not rescaled,
+    e.g. 0.05 to not rescale pixel sizes within 5% of the model's pixel sizes."""
+
+    rescale_order: int = Field(
+        DEFAULT_RESCALE_ORDER,
+        ge=0,
+        le=5,
+        alias="rescale-order",
+        validation_alias=AliasChoices("rescale-order", "rescale_order"),
+    )
+    """Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.
+    (Nominal/ordinal data, e.g. labels, is rescaled by nearest neighbor interpolation.)"""
+
     example: bool = False
     """generate and run an example
 
@@ -834,10 +872,25 @@ class PredictCmd(CmdBase, WithSource):
                     sample_id=s,
                 )
 
+        def rescaled_input_dataset(stat: Stat):
+            for sample in input_dataset(stat):
+                rescale_sample_inputs(
+                    model_descr,
+                    sample,
+                    plan_input_rescaling(
+                        model_descr,
+                        sample,
+                        mode=self.rescale,
+                        tolerance=self.rescale_tolerance,
+                        order=self.rescale_order,
+                    ),
+                )
+                yield sample
+
         stat: dict[Measure, MeasureValue] = dict(
             _get_stat(
                 model_descr,
-                input_dataset({}),
+                rescaled_input_dataset({}),
                 len(sample_ids),
                 self.stats,
                 dataset_fits_in_memory=self.dataset_fits_in_memory,
@@ -846,7 +899,12 @@ class PredictCmd(CmdBase, WithSource):
 
         if self.server is not None and self.pre_post_processing_location == "remote":
             pp = create_remote_prediction_pipeline(
-                model_descr, server=self.server, precomputed_statistics=stat
+                model_descr,
+                server=self.server,
+                precomputed_statistics=stat,
+                rescale=self.rescale,
+                rescale_tolerance=self.rescale_tolerance,
+                rescale_order=self.rescale_order,
             )
         else:
             if self.server is None:
@@ -865,6 +923,9 @@ class PredictCmd(CmdBase, WithSource):
                 devices=self.devices,
                 model_adapter=model_adapter,
                 fixed_dataset_statistics=stat,
+                rescale=self.rescale,
+                rescale_tolerance=self.rescale_tolerance,
+                rescale_order=self.rescale_order,
             )
 
         if blockwise:
@@ -882,6 +943,7 @@ class PredictCmd(CmdBase, WithSource):
                 desc=f"predict with {self.descr_id}",
                 unit="sample",
             ):
+                rescaling = pp.apply_input_rescaling(sample_in)
                 if self.blockwise is False and not isinstance(
                     pp.model_description, v0_4.ModelDescr
                 ):
@@ -897,7 +959,11 @@ class PredictCmd(CmdBase, WithSource):
                             e,
                         )
 
-                yield (predict_method(sample_in), sp_out)
+                sample_out = predict_method(
+                    sample_in, skip_input_rescaling=True, skip_output_rescaling=True
+                )
+                pp.apply_output_rescaling(sample_out, rescaling)
+                yield (sample_out, sp_out)
 
 
 class PredictBlockArtifactsCmd(PredictCmd):

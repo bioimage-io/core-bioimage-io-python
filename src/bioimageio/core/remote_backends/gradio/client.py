@@ -15,7 +15,8 @@ from ..._prediction_pipeline import RemotePredictionPipeline
 from ..._settings import settings
 from ..._utils.type_hints import NestedList
 from ...axis import AxisSize, PerAxis
-from ...common import BlocksizeParameter, PerMember
+from ...common import BlocksizeParameter, PerMember, RescaleMode
+from ...rescaling import DEFAULT_RESCALE_ORDER, DEFAULT_RESCALE_TOLERANCE
 from ...sample import Sample
 from ...stat_measures import Measure, MeasureValue
 from .serializer import GradioSampleSerializer, SerializedSampleBlock
@@ -171,14 +172,21 @@ class GradioPredictionPipeline(RemotePredictionPipeline):
         precomputed_statistics: Mapping[Measure, MeasureValue] = MappingProxyType({}),
         default_blocksize_parameter: BlocksizeParameter = 10,
         default_batch_size: int = 1,
+        rescale: RescaleMode = "auto",
+        rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+        rescale_order: int = DEFAULT_RESCALE_ORDER,
     ):
         """
         Note:
             - This pipeline requires an environment with the same gradio version as the one used on the bioimage-io-gradio-runner server.
+            - Inputs and outputs are rescaled locally (see `rescale`).
 
         Args:
             model_description: The model to run inference with.
             server: The URL or Hugging Face space name of a running bioimageio gradio server instance (Note: default server might not be availabile/compatible!).
+            rescale: Default rescaling mode, see `RescaleMode`.
+            rescale_tolerance: Relative tolerance of physical pixel size mismatches that are not rescaled.
+            rescale_order: Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.
         """
         server = server or settings.gradio_server
         if server is None:
@@ -191,6 +199,9 @@ class GradioPredictionPipeline(RemotePredictionPipeline):
             server=server,
             default_blocksize_parameter=default_blocksize_parameter,
             default_batch_size=default_batch_size,
+            rescale=rescale,
+            rescale_tolerance=rescale_tolerance,
+            rescale_order=rescale_order,
         )
         self._client = None
 

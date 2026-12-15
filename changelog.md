@@ -1,5 +1,29 @@
 ### 0.12.2 (not yet released)
 
+- rescale inputs to the physical pixel sizes of a model (`scale` and `unit` of its space and time axes)
+  and outputs back to the original pixel sizes of the inputs:
+  - new `rescale`, `rescale_tolerance` (default 5%) and `rescale_order` (default 2) arguments of `predict`,
+    `predict_many`, `create_prediction_pipeline`, `create_remote_prediction_pipeline` and the `predict` CLI command.
+  - `rescale` modes: `"auto"` (default: rescale if the input tensors and the model specify physical pixel sizes),
+    `"only-inputs"`, `"inputs-and-outputs"` (both fail if pixel sizes are missing) and `"none"`.
+  - physical pixel sizes of input tensors are read from `Tensor.get_physical_scale` and
+    `Tensor.get_physical_scale_unit` (e.g. set from image file metadata; common unit spellings like 'µm' are understood).
+  - pixel sizes within the tolerance are not rescaled; rescaling factors are snapped to integer factors within the
+    tolerance and otherwise rounded to fractions with small denominators (with a warning), such that rescaling
+    can be computed blockwise (also lazily with known output shapes).
+  - integer downscaling uses `skimage.transform.downscale_local_mean`, other factors `skimage.transform.resize`;
+    nominal/ordinal data (e.g. labels) is rescaled with nearest neighbor interpolation.
+  - rescaled inputs are padded to the next valid input size of the model; outputs are cropped accordingly.
+  - new `PredictionPipeline.apply_input_rescaling` and `.apply_output_rescaling` methods and
+    `skip_input_rescaling`/`skip_output_rescaling` arguments of the `predict_*` methods.
+  - samples of `dataset_for_initial_statistics` are rescaled as well.
+  - new module `bioimageio.core.rescaling` (e.g. `rescale_tensor`).
+  - new dependency: scikit-image
+- `Tensor.set_physical_scale` only stores given (not `None`) scales,
+  such that unknown scales are distinguishable from a scale of 1.0.
+- StarDist models created with `bioimageio.core.stardist_utils` describe their instance labels with `values: ids`.
+- bump spec to 0.5.18.0
+
 - `GradioModelAdapter.test()` and `.load()` raise the server error if the request fails even with
   the model uploaded, instead of returning `None` (`test()`) or failing silently (`load()`);
   `test()` now always returns a `ValidationSummary`.

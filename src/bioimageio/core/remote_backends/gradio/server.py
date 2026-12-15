@@ -83,6 +83,7 @@ def predict(
             model_adapter.model_descr,
             model_adapter=model_adapter,
             fixed_dataset_statistics=stat,
+            rescale="none",  # clients rescale inputs and outputs
         )
 
     sample = GradioSampleSerializer.deserialize_sample(input_sample)

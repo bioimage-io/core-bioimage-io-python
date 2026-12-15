@@ -219,7 +219,12 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
         }
 
     def set_physical_scale(self, scale: PerAxis[float | None] | None) -> None:
-        """Set the physical scale of each axis in units (see `set_physical_scale_unit`)."""
+        """Set the physical scale of each axis in units (see `set_physical_scale_unit`).
+
+        Only scales that are not `None` are stored, such that axes of unknown scale
+        remain distinguishable from axes with a scale of 1.0
+        (`get_physical_scale` defaults to 1.0 for both).
+        """
         if scale is None:
             self._data.attrs.pop("physical_scale", None)
         else:
@@ -229,7 +234,7 @@ class Tensor(MagicTensorOpsMixin[_Compatible]):
                 )
 
             self._data.attrs["physical_scale"] = {
-                d: 1.0 if (s := scale.get(d)) is None else float(s) for d in self.dims
+                d: float(s) for d in self.dims if (s := scale.get(d)) is not None
             }
 
     def get_physical_scale_unit(self) -> PerAxis[SpaceUnit | TimeUnit | str]:

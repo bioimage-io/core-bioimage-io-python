@@ -134,6 +134,21 @@ SampleId = Hashable
 MemberId = v0_5.TensorId
 """ID of a `Sample` member, see `bioimageio.core.sample.Sample`"""
 
+RescaleMode: TypeAlias = Literal["auto", "only-inputs", "inputs-and-outputs", "none"]
+"""How to rescale (resample) model inputs and outputs to match the physical pixel sizes
+(`scale` and `unit` of space and time axes) of the model description.
+
+- "auto": Rescale input tensor axes whose physical pixel size and unit are known
+  (and specified by the model) to the model's pixel size;
+  rescale the corresponding output tensor axes back to the original pixel size.
+  Axes with missing metadata are not rescaled.
+- "only-inputs": Rescale inputs, but not outputs.
+  Raises an error if any space or time axis of an input lacks the required metadata.
+- "inputs-and-outputs": Rescale inputs and outputs.
+  Raises an error if any space or time axis of an input lacks the required metadata.
+- "none": Do not rescale.
+"""
+
 BlocksizeParameter: TypeAlias = (
     v0_5.ParameterizedSize_N
     | Mapping[tuple[MemberId, v0_5.AxisId], v0_5.ParameterizedSize_N]
