@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 from exceptiongroup import ExceptionGroup
 
+from bioimageio.core._model_adapter import FallbackModelAdapter
 from bioimageio.core.backends import create_model_adapter
 from bioimageio.spec.model import v0_5
 
@@ -21,7 +22,9 @@ FORMATS = [
 
 def model_with_weights(*formats: str):
     return v0_5.ModelDescr.model_construct(
-        weights=SimpleNamespace(**{name: object() for name in formats})
+        inputs=[],
+        outputs=[],
+        weights=SimpleNamespace(**{name: object() for name in formats}),
     )
 
 
@@ -52,8 +55,15 @@ def test_selection_respects_priority_and_falls_back(monkeypatch: pytest.MonkeyPa
     pytorch = install_backend(monkeypatch, "pytorch_backend", "PytorchModelAdapter")
     onnx = install_backend(monkeypatch, "onnx_backend", "ONNXModelAdapter")
     model = model_with_weights("pytorch_state_dict", "onnx")
-    assert create_model_adapter(model) is pytorch.return_value
-    onnx.assert_not_called()
+    adapter = create_model_adapter(model, weight_format_priority_order=["onnx"])
+    assert adapter is onnx.return_value
+    pytorch.assert_not_called()
+
+    adapter = create_model_adapter(model)
+    assert isinstance(adapter, FallbackModelAdapter)
+    assert adapter.weight_formats == ("pytorch_state_dict", "onnx")
+    assert adapter.adapters == (pytorch.return_value, onnx.return_value)
+
     pytorch.side_effect = RuntimeError("torch unavailable")
     assert create_model_adapter(model) is onnx.return_value
 

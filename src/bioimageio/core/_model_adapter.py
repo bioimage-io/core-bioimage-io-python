@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import gc
+import threading
 import time
 import warnings
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import nan
 from queue import LifoQueue
@@ -12,6 +13,7 @@ from typing import (
     Any,
     Generic,
     Literal,
+    NoReturn,
     cast,
 )
 
@@ -201,63 +203,12 @@ class _LocalModelAdapterStats:
         )
 
 
-class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
-    def __init__(
-        self,
-        model_description: AnyModelDescr,
-        devices: Sequence[str] | None,
-        computation_mode: Literal["eager", "lazy"] = "lazy",
-    ):
-        super().__init__(model_description, devices, computation_mode)
-        self._stats = _LocalModelAdapterStats()
+class ArrayModelAdapter(ModelAdapter, ABC):
+    """Model adapter that runs the model on arrays in the axis order of the model description.
 
-    def load(self) -> None:
-        devices = self._devices
-        self._model_queue: LifoQueue[tuple[DeviceType, ModelType]] = LifoQueue()
-        parsed_devices = self._parse_devices(devices)
-        assert parsed_devices
-        # prioritize devices by order specified by user
-        device_exceptions: dict[str, Exception] = {}
-        self._initialized_devices: list[str] = []
-        for d in parsed_devices[::-1]:
-            try:
-                model = self._init_model_on_device(d)
-            except Exception as e:
-                device_exceptions[str(d)] = e
-            else:
-                self._model_queue.put((d, model))
-                self._initialized_devices.insert(0, str(d))
-
-        if self._model_queue.empty():
-            if len(device_exceptions) == 1:
-                raise next(iter(device_exceptions.values()))
-            else:
-                raise ExceptionGroup(
-                    "Failed to initialize model on any of the requested devices.",
-                    list(device_exceptions.values())[::-1],
-                )
-
-        if device_exceptions:
-            logger.warning(
-                "Failed to initialize model on some of the requested devices. Successfully initialized on {}, but got the following errors for other devices: {}",
-                self._initialized_devices,
-                device_exceptions,
-            )
-
-        super().load()
-
-    @abstractmethod
-    def _parse_devices(self, devices: Sequence[str] | None) -> Sequence[DeviceType]:
-        """Parse devices
-
-        Note:
-            - May not return an empty sequence.
-            - The order of devices in the returned sequence determines the priority of device usage in the forward pass.
-              First devices has highgest priority, last device has lowest priority.
-        """
-
-    @abstractmethod
-    def _init_model_on_device(self, device: DeviceType) -> ModelType: ...
+    `forward` transposes the input tensors to the described axis order and wraps the
+    outputs of `_forward_arrays` as tensors, eagerly or lazily (`computation_mode`).
+    """
 
     def forward(
         self, inputs: PerMember[Tensor | Array | None]
@@ -396,6 +347,75 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
 
         return outputs
 
+    @abstractmethod
+    def _forward_arrays(
+        self, *input_arrays: Array | None
+    ) -> list[NDArray[Any] | None] | tuple[NDArray[Any] | None, ...]:
+        """Run the model on input arrays in the axis order of the model description.
+
+        Note:
+            Called at compute time in 'lazy' computation mode.
+        """
+
+
+class LocalModelAdapter(ArrayModelAdapter, Generic[DeviceType, ModelType]):
+    def __init__(
+        self,
+        model_description: AnyModelDescr,
+        devices: Sequence[str] | None,
+        computation_mode: Literal["eager", "lazy"] = "lazy",
+    ):
+        super().__init__(model_description, devices, computation_mode)
+        self._stats = _LocalModelAdapterStats()
+
+    def load(self) -> None:
+        devices = self._devices
+        self._model_queue: LifoQueue[tuple[DeviceType, ModelType]] = LifoQueue()
+        parsed_devices = self._parse_devices(devices)
+        assert parsed_devices
+        # prioritize devices by order specified by user
+        device_exceptions: dict[str, Exception] = {}
+        self._initialized_devices: list[str] = []
+        for d in parsed_devices[::-1]:
+            try:
+                model = self._init_model_on_device(d)
+            except Exception as e:
+                device_exceptions[str(d)] = e
+            else:
+                self._model_queue.put((d, model))
+                self._initialized_devices.insert(0, str(d))
+
+        if self._model_queue.empty():
+            if len(device_exceptions) == 1:
+                raise next(iter(device_exceptions.values()))
+            else:
+                raise ExceptionGroup(
+                    "Failed to initialize model on any of the requested devices.",
+                    list(device_exceptions.values())[::-1],
+                )
+
+        if device_exceptions:
+            logger.warning(
+                "Failed to initialize model on some of the requested devices. Successfully initialized on {}, but got the following errors for other devices: {}",
+                self._initialized_devices,
+                device_exceptions,
+            )
+
+        super().load()
+
+    @abstractmethod
+    def _parse_devices(self, devices: Sequence[str] | None) -> Sequence[DeviceType]:
+        """Parse devices
+
+        Note:
+            - May not return an empty sequence.
+            - The order of devices in the returned sequence determines the priority of device usage in the forward pass.
+              First devices has highgest priority, last device has lowest priority.
+        """
+
+    @abstractmethod
+    def _init_model_on_device(self, device: DeviceType) -> ModelType: ...
+
     def _forward_arrays(self, *input_arrays: Array | None):
         if not self._loaded:
             raise RuntimeError(
@@ -466,6 +486,183 @@ class LocalModelAdapter(ModelAdapter, ABC, Generic[DeviceType, ModelType]):
     @abstractmethod
     def _cleanup_post_model_deletion(self, device: DeviceType) -> None:
         """Clean up after model reference deletion"""
+
+
+class FallbackModelAdapter(ArrayModelAdapter):
+    """Model adapter that falls back to other weight formats if one fails.
+
+    Holds one model adapter per weight format in a list, in order of priority.
+    The first adapter in the list is used. If it fails to load or to compute a
+    forward pass, it is moved to the end of the list and the forward pass is retried
+    with the next one. Only if all adapters fail, an `ExceptionGroup` with all errors
+    is raised. A failing adapter is unloaded to free its resources.
+
+    Note:
+        - Errors are caught at compute time, so in 'lazy' computation mode a failing
+          weight format is only detected when the outputs are computed.
+        - An error that is not specific to a weight format (e.g. invalid inputs)
+          is retried with every weight format before it is raised.
+    """
+
+    def __init__(
+        self,
+        model_description: AnyModelDescr,
+        adapters: Mapping[str, ArrayModelAdapter],
+        *,
+        devices: Sequence[str] | None = None,
+        computation_mode: Literal["eager", "lazy"] = "lazy",
+    ):
+        """
+        Args:
+            model_description: The model description all **adapters** were created for.
+            adapters: Model adapters per weight format, in order of priority.
+            devices: The devices the **adapters** were created for (informative only).
+            computation_mode: Computation mode of this fallback adapter (the
+                computation mode of the **adapters** is ignored).
+        """
+        if not adapters:
+            raise ValueError("Expected at least one model adapter.")
+
+        super().__init__(model_description, devices, computation_mode)
+        self._adapters: list[tuple[str, ArrayModelAdapter]] = list(adapters.items())
+        self._in_flight: dict[int, int] = {}  # forward calls per adapter (by id)
+        self._lock = threading.Lock()
+
+    @property
+    def weight_formats(self) -> tuple[str, ...]:
+        """The weight formats in their current order of priority."""
+        return tuple(wf for wf, _ in self._adapters)
+
+    @property
+    def adapters(self) -> tuple[ArrayModelAdapter, ...]:
+        """The model adapters in their current order of priority."""
+        return tuple(a for _, a in self._adapters)
+
+    def load(self) -> None:
+        with self._lock:
+            errors: list[Exception] = []
+            for _ in range(len(self._adapters)):
+                try:
+                    _ = self._get_loaded_first_adapter()
+                except Exception as e:
+                    errors.append(e)
+                else:
+                    break
+            else:
+                self._raise_all_failed(errors, "load")
+
+        super().load()
+
+    def _get_loaded_first_adapter(self) -> tuple[str, ArrayModelAdapter]:
+        """Load the first adapter if needed; demote it if loading fails.
+
+        Note: Call while holding `self._lock`."""
+        wf, adapter = self._adapters[0]
+        if not adapter.is_loaded:
+            try:
+                adapter.load()
+            except Exception as e:
+                self._demote(adapter, wf, e, "load")
+                raise
+
+        return wf, adapter
+
+    def _demote(
+        self,
+        adapter: ArrayModelAdapter,
+        weight_format: str,
+        error: Exception,
+        action: Literal["load", "forward"],
+    ) -> None:
+        """Move **adapter** to the end of the list (if it is still the first) and unload it
+        (if no other forward pass is using it).
+
+        Note: Call while holding `self._lock`."""
+        if self._adapters[0][1] is adapter:
+            _ = self._adapters.pop(0)
+            self._adapters.append((weight_format, adapter))
+            if len(self._adapters) > 1:
+                logger.warning(
+                    "Model adapter for '{}' weights failed to {} ({}: {}). Falling back to '{}' weights.",
+                    weight_format,
+                    action,
+                    type(error).__name__,
+                    error,
+                    self._adapters[0][0],
+                )
+
+        self._unload_if_unused(adapter)
+
+    def _unload_if_unused(self, adapter: ArrayModelAdapter) -> None:
+        """Unload **adapter** if it is loaded, not first and not in use.
+
+        Note: Call while holding `self._lock`."""
+        if (
+            adapter.is_loaded
+            and self._adapters[0][1] is not adapter
+            and not self._in_flight.get(id(adapter))
+        ):
+            try:
+                adapter.unload()
+            except Exception as e:
+                logger.warning("Failed to unload model adapter: {}", e)
+
+    def _forward_arrays(self, *input_arrays: Array | None):
+        if not self._loaded:
+            raise RuntimeError(
+                "Cannot compute model outputs because the model adapter is unloaded. "
+                + "Compute lazy outputs inside the prediction pipeline context "
+                + "(`with pred_pipe as pp:`), before the model is unloaded."
+            )
+
+        # compute (lazy) inputs once, so that errors upstream are not attributed to any adapter
+        input_arrays = tuple(
+            cast(NDArray[Any], a.compute()) if isinstance(a, da.Array) else a
+            for a in input_arrays
+        )
+
+        errors: list[Exception] = []
+        for _ in range(len(self._adapters)):
+            with self._lock:
+                try:
+                    wf, adapter = self._get_loaded_first_adapter()
+                except Exception as e:
+                    errors.append(e)
+                    continue
+
+                self._in_flight[id(adapter)] = self._in_flight.get(id(adapter), 0) + 1
+
+            try:
+                return adapter._forward_arrays(*input_arrays)
+            except Exception as e:
+                errors.append(e)
+                with self._lock:
+                    self._demote(adapter, wf, e, "forward")
+            finally:
+                with self._lock:
+                    self._in_flight[id(adapter)] -= 1
+                    self._unload_if_unused(adapter)
+
+        self._raise_all_failed(errors, "forward")
+
+    def _raise_all_failed(
+        self, errors: list[Exception], action: Literal["load", "forward"]
+    ) -> NoReturn:
+        if len(errors) == 1:
+            raise errors[0]
+
+        raise ExceptionGroup(
+            f"Model adapters for all weight formats ({', '.join(self.weight_formats)}) failed to {action}.",
+            errors,
+        )
+
+    def unload(self):
+        with self._lock:
+            for _, adapter in self._adapters:
+                if adapter.is_loaded:
+                    adapter.unload()
+
+        super().unload()
 
 
 class RemoteModelAdapter(ModelAdapter, ABC, Generic[SerializedSampleBlockType]):
