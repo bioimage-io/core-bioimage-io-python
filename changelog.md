@@ -23,7 +23,6 @@
   such that unknown scales are distinguishable from a scale of 1.0.
 - StarDist models created with `bioimageio.core.stardist_utils` describe their instance labels with `values: ids`.
 - bump spec to 0.5.18.0
-
 - `GradioModelAdapter.test()` and `.load()` raise the server error if the request fails even with
   the model uploaded, instead of returning `None` (`test()`) or failing silently (`load()`);
   `test()` now always returns a `ValidationSummary`.
@@ -31,6 +30,7 @@
   the test, so a weight format that fails to load (e.g. a missing dependency of a
   `pytorch_state_dict` architecture) is reported in the validation summary instead of failing the
   request.
+- add support for float64 constants in torchscript models on MPS
 
 ### 0.12.1
 
