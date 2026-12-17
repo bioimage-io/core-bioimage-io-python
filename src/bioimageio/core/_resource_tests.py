@@ -1125,6 +1125,7 @@ def _test_recreate_test_outputs_impl(
             devices=devices,
             weight_format=weight_format,
             dataset_for_initial_statistics=[test_input],
+            rescale="none",  # test inputs are given at the model's pixel sizes
         ) as prediction_pipeline:
             prediction_pipeline.apply_preprocessing(test_input)
             test_input_preprocessed = deepcopy(test_input)
@@ -1430,6 +1431,7 @@ def _test_parametrized_inference(
             devices=devices,
             weight_format=weight_format,
             dataset_for_initial_statistics=[test_input],
+            rescale="none",  # test inputs are given at the model's pixel sizes
         ) as prediction_pipeline:
             for n, batch_size, inputs, expected_shapes in generate_test_cases():
                 error: str | None = None

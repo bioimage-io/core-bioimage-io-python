@@ -14,7 +14,7 @@ from exceptiongroup import ExceptionGroup
 from numpy.typing import NDArray
 
 from bioimageio.core import AxisId, MemberId, Tensor
-from bioimageio.core._model_adapter import LocalModelAdapter
+from bioimageio.core._model_adapter import FallbackModelAdapter, LocalModelAdapter
 from bioimageio.spec.model import v0_5
 
 # pyright: reportPrivateUsage=false
@@ -44,9 +44,8 @@ class _ArrayAdapter(LocalModelAdapter[str, str]):
         pass
 
 
-@pytest.fixture
-def adapter() -> _ArrayAdapter:
-    model = v0_5.ModelDescr.model_construct(
+def _model() -> v0_5.ModelDescr:
+    return v0_5.ModelDescr.model_construct(
         inputs=[
             v0_5.InputTensorDescr(
                 id=MemberId("input"),
@@ -71,7 +70,11 @@ def adapter() -> _ArrayAdapter:
             )
         ],
     )
-    return _ArrayAdapter(model, devices=["cpu"], computation_mode="eager")
+
+
+@pytest.fixture
+def adapter() -> _ArrayAdapter:
+    return _ArrayAdapter(_model(), devices=["cpu"], computation_mode="eager")
 
 
 @pytest.mark.parametrize("mode", ["eager", "lazy"])
@@ -255,3 +258,163 @@ def test_unload_continues_after_cleanup_failure(
     assert [call.args[0] for call in after.call_args_list] == ["first", "last"]
     adapter.unload()
     assert before.call_count == after.call_count == 2
+
+
+class _FallibleAdapter(_ArrayAdapter):
+    """Adds `offset` to its input and fails to load or forward on demand."""
+
+    def __init__(
+        self,
+        offset: int,
+        *,
+        load_error: Exception | None = None,
+        forward_error: Exception | None = None,
+    ):
+        super().__init__(_model(), devices=["cpu"])
+        self.offset = offset
+        self.load_error = load_error
+        self.forward_error = forward_error
+        self.load_calls = 0
+        self.forward_calls = 0
+
+    def _init_model_on_device(self, device: str) -> str:
+        self.load_calls += 1
+        if self.load_error is not None:
+            raise self.load_error
+        return device
+
+    def _forward_impl(
+        self, device: str, model: str, input_arrays: Sequence[NDArray[Any] | None]
+    ) -> list[NDArray[Any] | None]:
+        self.forward_calls += 1
+        if self.forward_error is not None:
+            raise self.forward_error
+        array = input_arrays[0]
+        assert array is not None
+        return [array + self.offset]
+
+
+def _forward(adapter: FallbackModelAdapter) -> NDArray[Any]:
+    output = adapter.forward(
+        {MemberId("input"): Tensor(np.arange(4, dtype=np.float32), dims=["x"])}
+    )[MemberId("output")]
+    assert output is not None
+    return output.to_numpy()
+
+
+@pytest.mark.parametrize("mode", ["eager", "lazy"])
+def test_fallback_after_forward_failure(mode: Literal["eager", "lazy"]):
+    first = _FallibleAdapter(1, forward_error=RuntimeError("first"))
+    second = _FallibleAdapter(2)
+    adapter = FallbackModelAdapter(
+        _model(), {"onnx": first, "torchscript": second}, computation_mode=mode
+    )
+    adapter.load()
+    assert first.is_loaded and not second.is_loaded
+    np.testing.assert_array_equal(_forward(adapter), np.arange(4) + 2)
+    assert adapter.weight_formats == ("torchscript", "onnx")
+    assert not first.is_loaded and second.is_loaded
+
+    # the failed adapter is not retried while the fallback works
+    np.testing.assert_array_equal(_forward(adapter), np.arange(4) + 2)
+    assert first.forward_calls == 1
+    assert second.forward_calls == 2
+
+    adapter.unload()
+    assert not adapter.is_loaded and not first.is_loaded and not second.is_loaded
+
+
+def test_fallback_after_load_failure():
+    first = _FallibleAdapter(1, load_error=ImportError("missing dependency"))
+    second = _FallibleAdapter(2)
+    adapter = FallbackModelAdapter(
+        _model(), {"pytorch_state_dict": first, "torchscript": second}
+    )
+    adapter.load()
+    assert adapter.weight_formats == ("torchscript", "pytorch_state_dict")
+    assert second.is_loaded and not first.is_loaded
+    np.testing.assert_array_equal(_forward(adapter), np.arange(4) + 2)
+    assert first.load_calls == 1
+
+
+def test_fallback_retries_demoted_adapter():
+    first = _FallibleAdapter(1, forward_error=RuntimeError("first"))
+    second = _FallibleAdapter(2)
+    adapter = FallbackModelAdapter(_model(), {"onnx": first, "torchscript": second})
+    adapter.load()
+    np.testing.assert_array_equal(_forward(adapter), np.arange(4) + 2)
+    first.forward_error = None
+    second.forward_error = RuntimeError("second")
+    np.testing.assert_array_equal(_forward(adapter), np.arange(4) + 1)
+    assert adapter.weight_formats == ("onnx", "torchscript")
+    assert first.load_calls == 2
+    assert first.is_loaded and not second.is_loaded
+
+
+@pytest.mark.parametrize("mode", ["eager", "lazy"])
+def test_fallback_reports_all_failures(mode: Literal["eager", "lazy"]):
+    errors = [RuntimeError("first"), ValueError("second")]
+    first = _FallibleAdapter(1, forward_error=errors[0])
+    second = _FallibleAdapter(2, forward_error=errors[1])
+    adapter = FallbackModelAdapter(
+        _model(), {"onnx": first, "torchscript": second}, computation_mode=mode
+    )
+    adapter.load()
+    with pytest.raises(ExceptionGroup) as caught:
+        _ = _forward(adapter)
+    assert list(caught.value.exceptions) == errors
+    # every adapter was moved to the end once, which restores the priority order
+    assert adapter.weight_formats == ("onnx", "torchscript")
+
+
+def test_fallback_load_reports_all_failures():
+    errors = [ImportError("first"), RuntimeError("second")]
+    adapter = FallbackModelAdapter(
+        _model(),
+        {
+            "onnx": _FallibleAdapter(1, load_error=errors[0]),
+            "torchscript": _FallibleAdapter(2, load_error=errors[1]),
+        },
+    )
+    with pytest.raises(ExceptionGroup) as caught:
+        adapter.load()
+    assert list(caught.value.exceptions) == errors
+    assert not adapter.is_loaded
+
+
+def test_fallback_requires_adapters():
+    with pytest.raises(ValueError, match="at least one"):
+        _ = FallbackModelAdapter(_model(), {})
+
+
+def test_concurrent_fallback_demotes_once():
+    n = 8
+    barrier = Barrier(n)
+
+    class _BlockingAdapter(_FallibleAdapter):
+        def _forward_impl(
+            self,
+            device: str,
+            model: str,
+            input_arrays: Sequence[NDArray[Any] | None],
+        ) -> list[NDArray[Any] | None]:
+            _ = barrier.wait(timeout=10)
+            return super()._forward_impl(device, model, input_arrays)
+
+    first = _BlockingAdapter(1, forward_error=RuntimeError("first"))
+    # the first adapter's model queue holds one model per device
+    first._devices = [f"d{i}" for i in range(n)]
+    second = _FallibleAdapter(2)
+    adapter = FallbackModelAdapter(
+        _model(), {"onnx": first, "torchscript": second}, computation_mode="eager"
+    )
+    adapter.load()
+    with ThreadPoolExecutor(n) as pool:
+        outputs = list(pool.map(_forward, [adapter] * n))
+
+    for out in outputs:
+        np.testing.assert_array_equal(out, np.arange(4) + 2)
+
+    assert first.forward_calls == n
+    assert adapter.weight_formats == ("torchscript", "onnx")
+    assert not first.is_loaded and second.is_loaded

@@ -15,7 +15,8 @@ from ..._prediction_pipeline import RemotePredictionPipeline
 from ..._settings import settings
 from ..._utils.type_hints import NestedList
 from ...axis import AxisSize, PerAxis
-from ...common import BlocksizeParameter, PerMember
+from ...common import BlocksizeParameter, PerMember, RescaleMode
+from ...rescaling import DEFAULT_RESCALE_ORDER, DEFAULT_RESCALE_TOLERANCE
 from ...sample import Sample
 from ...stat_measures import Measure, MeasureValue
 from .serializer import GradioSampleSerializer, SerializedSampleBlock
@@ -68,40 +69,56 @@ class GradioModelAdapter(RemoteModelAdapter[SerializedSampleBlock]):
         return super().unload()
 
     def load(self) -> None:
-        for model_data in ("", self._serialized_model):
-            try:
-                result = self._client.submit(
-                    api_name="/load_model", model=model_data, sha256=self._sha256
-                ).result()
-            except Exception as e:
-                if model_data:
-                    logger.warning(
-                        "Failed to load model on server with model_data, error was: {}",
-                        len(model_data),
-                        e,
-                    )
-            else:
-                if result:
-                    break
+        """Load the model on the server.
 
-    def test(self) -> ValidationSummary | None:
-        for model_data in ("", self._serialized_model):
-            try:
-                result = self._client.submit(
-                    api_name="/test_model", model=model_data, sha256=self._sha256
-                ).result()
-            except Exception as e:
-                if model_data:
-                    logger.warning(
-                        "Failed to test model on server with model_data, error was: {}",
-                        len(model_data),
-                        e,
-                    )
-            else:
-                if result:
-                    return ValidationSummary.model_validate_json(result)
+        Raises:
+            Exception: The server error if loading failed even with the model uploaded.
+        """
+        _ = self._submit_with_upload_fallback("/load_model")
 
-        return None
+    def test(self) -> ValidationSummary:
+        """Run `bioimageio.core.test_model` on the server.
+
+        Returns:
+            The server's validation summary (its status may be "failed").
+
+        Raises:
+            Exception: The server error if the test could not run, even with the
+                model uploaded.
+        """
+        result = self._submit_with_upload_fallback("/test_model")
+        return ValidationSummary.model_validate_json(result)
+
+    def _submit_with_upload_fallback(
+        self, api_name: Literal["/load_model", "/test_model"]
+    ) -> Any:
+        """Call `api_name` with the model the server cached for `self._sha256`;
+        on failure retry with the serialized model uploaded.
+        Errors of the retry are raised, not swallowed."""
+        try:
+            result = self._client.submit(
+                api_name=api_name, model="", sha256=self._sha256
+            ).result()
+        except Exception as e:
+            logger.debug(
+                "{} without model upload failed (e.g. model not cached on server); "
+                + "retrying with model upload: {}",
+                api_name,
+                e,
+            )
+        else:
+            if result:
+                return result
+
+        result = self._client.submit(
+            api_name=api_name, model=self._serialized_model, sha256=self._sha256
+        ).result()
+        if not result:
+            raise RuntimeError(
+                f"Gradio server {self.server} returned an empty result for {api_name}"
+            )
+
+        return result
 
 
 T = TypeVar("T")
@@ -155,14 +172,21 @@ class GradioPredictionPipeline(RemotePredictionPipeline):
         precomputed_statistics: Mapping[Measure, MeasureValue] = MappingProxyType({}),
         default_blocksize_parameter: BlocksizeParameter = 10,
         default_batch_size: int = 1,
+        rescale: RescaleMode = "auto",
+        rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+        rescale_order: int = DEFAULT_RESCALE_ORDER,
     ):
         """
         Note:
             - This pipeline requires an environment with the same gradio version as the one used on the bioimage-io-gradio-runner server.
+            - Inputs and outputs are rescaled locally (see `rescale`).
 
         Args:
             model_description: The model to run inference with.
             server: The URL or Hugging Face space name of a running bioimageio gradio server instance (Note: default server might not be availabile/compatible!).
+            rescale: Default rescaling mode, see `RescaleMode`.
+            rescale_tolerance: Relative tolerance of physical pixel size mismatches that are not rescaled.
+            rescale_order: Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.
         """
         server = server or settings.gradio_server
         if server is None:
@@ -175,6 +199,9 @@ class GradioPredictionPipeline(RemotePredictionPipeline):
             server=server,
             default_blocksize_parameter=default_blocksize_parameter,
             default_batch_size=default_batch_size,
+            rescale=rescale,
+            rescale_tolerance=rescale_tolerance,
+            rescale_order=rescale_order,
         )
         self._client = None
 

@@ -167,7 +167,9 @@ class AxisInfo(Axis):
                         else axis.size,
                     )
                 elif isinstance(axis.size, v0_5.SizeReference):
-                    size = AxisSize(min=axis.size.offset + 1)
+                    size = AxisSize(
+                        min=1 if axis.size.offset < 0 else axis.size.offset + 1
+                    )
                 elif isinstance(axis.size, v0_5.ParameterizedSize):
                     size = AxisSize(min=axis.size.min, step=axis.size.step)
                 elif isinstance(axis.size, v0_5.DataDependentSize):

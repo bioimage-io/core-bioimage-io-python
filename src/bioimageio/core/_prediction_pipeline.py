@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import warnings
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from functools import partial
 from types import MappingProxyType
 from typing import (
     Literal,
+    get_args,
 )
 
 from loguru import logger
@@ -25,6 +27,7 @@ from .common import (
     Halo,
     MemberId,
     PerMember,
+    RescaleMode,
     SupportedWeightsFormat,
 )
 from .digest_spec import (
@@ -42,6 +45,14 @@ from .proc_setup import (
     get_optional_input_ids,
     setup_pre_and_postprocessing,
 )
+from .rescaling import (
+    DEFAULT_RESCALE_ORDER,
+    DEFAULT_RESCALE_TOLERANCE,
+    SampleRescaling,
+    plan_input_rescaling,
+    rescale_sample_inputs,
+    rescale_sample_outputs,
+)
 from .sample import Sample
 from .stat_measures import Measure, MeasureValue, Stat
 from .tensor import Tensor
@@ -58,11 +69,30 @@ class _PredictionPipelineBase(ABC):
             PredictionPipeline | RemotePredictionPipeline
         ]
         | None,
+        rescale: RescaleMode = "auto",
+        rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+        rescale_order: int = DEFAULT_RESCALE_ORDER,
     ) -> None:
         super().__init__()
+        if rescale not in get_args(RescaleMode):
+            raise ValueError(
+                f"Invalid rescale mode '{rescale}', expected one of {get_args(RescaleMode)}"
+            )
+
+        if rescale_tolerance < 0:
+            raise ValueError(f"Invalid rescale tolerance {rescale_tolerance}")
+
+        if rescale_order not in range(6):
+            raise ValueError(
+                f"Invalid rescale interpolation order {rescale_order} (expected 0-5)"
+            )
+
         self._model_descr = model_descr
         self._default_blocksize_parameter = default_blocksize_parameter
         self._default_batch_size = default_batch_size
+        self._rescale: RescaleMode = rescale
+        self._rescale_tolerance = rescale_tolerance
+        self._rescale_order = rescale_order
         # TODO: Improve parallelization of blockwise predictions with preceding prediction pipelines.
         self._preceding_prediction_pipelines = preceding_prediction_pipelines
         if isinstance(model_descr, v0_4.ModelDescr):
@@ -124,6 +154,108 @@ class _PredictionPipelineBase(ABC):
     def model_description(self) -> AnyModelDescr:
         return self._model_descr
 
+    @property
+    def rescale(self) -> RescaleMode:
+        """Default rescaling mode of this pipeline (see `RescaleMode`)."""
+        return self._rescale
+
+    @property
+    def rescale_tolerance(self) -> float:
+        """Default relative tolerance of physical pixel size mismatches
+        that are not rescaled."""
+        return self._rescale_tolerance
+
+    @property
+    def rescale_order(self) -> int:
+        """Default spline interpolation order to rescale (non-nominal/ordinal) data."""
+        return self._rescale_order
+
+    def apply_input_rescaling(
+        self,
+        sample: Sample,
+        *,
+        mode: RescaleMode | None = None,
+        tolerance: float | None = None,
+        order: int | None = None,
+    ) -> SampleRescaling:
+        """Rescale the inputs of `sample` in-place to the physical pixel sizes of the model.
+
+        Only space and time axes are rescaled, and only if both the input tensor
+        (see `Tensor.set_physical_scale` and `Tensor.set_physical_scale_unit`)
+        and the model specify their physical pixel size (`scale` and `unit`).
+        Rescaled inputs are padded at the end to the next valid input size of the model
+        (recorded in `Tensor.padding`).
+
+        Args:
+            sample: The input sample.
+            mode: Rescaling mode (default: `rescale`), see `RescaleMode`.
+            tolerance: Relative tolerance of physical pixel size mismatches
+                that are not rescaled (default: `rescale_tolerance`).
+            order: Spline interpolation order for non-nominal/ordinal data
+                (default: `rescale_order`).
+                Nominal/ordinal data is always rescaled by nearest neighbor interpolation.
+
+        Returns:
+            The applied rescaling to rescale the outputs with `apply_output_rescaling`.
+        """
+        rescaling = plan_input_rescaling(
+            self._model_descr,
+            sample,
+            mode=self._rescale if mode is None else mode,
+            tolerance=self._rescale_tolerance if tolerance is None else tolerance,
+            order=self._rescale_order if order is None else order,
+        )
+        rescale_sample_inputs(self._model_descr, sample, rescaling)
+        return rescaling
+
+    def apply_output_rescaling(
+        self, sample: Sample, rescaling: SampleRescaling
+    ) -> None:
+        """Rescale the outputs of `sample` in-place to the original physical pixel sizes
+        of the inputs (see `apply_input_rescaling`).
+
+        With `rescaling.mode == "only-inputs"` only the output regions corresponding to
+        the valid size padding of rescaled inputs are cropped.
+
+        Note:
+            Apply output rescaling to the final outputs, i.e. after postprocessing
+            and output cropping.
+        """
+        rescale_sample_outputs(self._model_descr, sample, rescaling)
+
+    def _predict_with_rescaling(
+        self,
+        sample: Sample,
+        predict: Callable[[Sample], Sample],
+        *,
+        skip_input_rescaling: bool,
+        skip_output_rescaling: bool,
+        skip_output_cropping: bool,
+    ) -> Sample:
+        """Rescale the inputs of `sample` (in-place), `predict` and rescale the outputs."""
+        if skip_input_rescaling:
+            return predict(sample)
+
+        rescaling = self.apply_input_rescaling(sample)
+        rescale_outputs = bool(rescaling.inputs) and not skip_output_rescaling
+        if rescale_outputs and skip_output_cropping:
+            # outputs that still include the model's halo cannot be rescaled reliably
+            if rescaling.mode == "inputs-and-outputs":
+                raise ValueError(
+                    "Cannot rescale outputs without output cropping."
+                    + " Use `skip_output_rescaling=True` with `skip_output_cropping=True`"
+                    + " and apply `apply_output_rescaling` after `apply_output_cropping`."
+                )
+
+            logger.debug("Not rescaling outputs that are not cropped.")
+            rescale_outputs = False
+
+        output = predict(sample)
+        if rescale_outputs:
+            self.apply_output_rescaling(output, rescaling)
+
+        return output
+
     def predict_without_blocking(
         self,
         sample: Sample,
@@ -131,11 +263,15 @@ class _PredictionPipelineBase(ABC):
         skip_preprocessing: bool = False,
         skip_postprocessing: bool = False,
         skip_output_cropping: bool = False,
+        *,
+        skip_input_rescaling: bool = False,
+        skip_output_rescaling: bool = False,
     ) -> Sample:
         """Predict a whole sample at once.
 
         Note:
-            The sample's tensor shapes have to match the model's input tensor description.
+            The sample's tensor shapes have to match the model's input tensor description
+            (after input rescaling).
             If that is not the case, consider `predict_with_blocking`.
 
         Args:
@@ -144,6 +280,11 @@ class _PredictionPipelineBase(ABC):
             skip_preprocessing: if `True`, skip all preprocessing steps (except for any preceding prediction pipeline).
             skip_postprocessing: if `True`, skip all postprocessing steps (except for any preceding prediction pipeline).
             skip_output_cropping: if `True`, skip cropping any output halos from the model output.
+                Outputs that are not cropped are not rescaled either.
+            skip_input_rescaling: if `True`, skip rescaling the inputs to the model's
+                physical pixel sizes (see `apply_input_rescaling`).
+            skip_output_rescaling: if `True`, skip rescaling the outputs to the
+                original physical pixel sizes (see `apply_output_rescaling`).
         """
         sample = sample.copy()
         for pp in self._get_preceding_prediction_pipelines_for_sample(sample):
@@ -155,11 +296,17 @@ class _PredictionPipelineBase(ABC):
                 skip_output_cropping=skip_output_cropping,
             )
 
-        return self._predict_without_blocking_impl(
+        return self._predict_with_rescaling(
             sample,
-            skip_input_padding=skip_input_padding,
-            skip_preprocessing=skip_preprocessing,
-            skip_postprocessing=skip_postprocessing,
+            partial(
+                self._predict_without_blocking_impl,
+                skip_input_padding=skip_input_padding,
+                skip_preprocessing=skip_preprocessing,
+                skip_postprocessing=skip_postprocessing,
+                skip_output_cropping=skip_output_cropping,
+            ),
+            skip_input_rescaling=skip_input_rescaling,
+            skip_output_rescaling=skip_output_rescaling,
             skip_output_cropping=skip_output_cropping,
         )
 
@@ -200,26 +347,56 @@ class _PredictionPipelineBase(ABC):
         skip_preprocessing: bool = False,
         skip_postprocessing: bool = False,
         skip_output_cropping: bool = False,
+        skip_input_rescaling: bool = False,
+        skip_output_rescaling: bool = False,
     ) -> Sample:
+        """Predict `sample` blockwise with block sizes parameterized by `ns`.
+
+        Args:
+            sample: The sample to predict on.
+            ns: Block size parameter(s) (default: the pipeline's default block size parameter).
+            batch_size: Batch size (default: the pipeline's default batch size).
+            skip_input_padding: If `True`, skip input padding that compensates for the model's output halo.
+            skip_preprocessing: If `True`, skip all preprocessing steps.
+            skip_postprocessing: If `True`, skip all postprocessing steps.
+            skip_output_cropping: If `True`, skip output cropping of the model's halo.
+                Outputs that are not cropped are not rescaled either.
+            skip_input_rescaling: If `True`, skip rescaling the inputs to the model's
+                physical pixel sizes (see `apply_input_rescaling`).
+            skip_output_rescaling: If `True`, skip rescaling the outputs to the
+                original physical pixel sizes (see `apply_output_rescaling`).
+        """
         sample = sample.copy()
         for pp in self._get_preceding_prediction_pipelines_for_sample(sample):
-            sample = pp._predict_with_blocking_impl(
+            sample = pp._predict_with_rescaling(
                 sample,
-                ns=ns,
-                skip_preprocessing=False,
-                skip_postprocessing=False,
-                batch_size=batch_size,
-                skip_input_padding=skip_input_padding,
+                partial(
+                    pp._predict_with_blocking_impl,
+                    ns=ns,
+                    skip_preprocessing=False,
+                    skip_postprocessing=False,
+                    batch_size=batch_size,
+                    skip_input_padding=skip_input_padding,
+                    skip_output_cropping=skip_output_cropping,
+                ),
+                skip_input_rescaling=False,
+                skip_output_rescaling=skip_output_cropping,
                 skip_output_cropping=skip_output_cropping,
             )
 
-        return self._predict_with_blocking_impl(
+        return self._predict_with_rescaling(
             sample,
-            ns=ns,
-            skip_input_padding=skip_input_padding,
-            batch_size=batch_size,
-            skip_preprocessing=skip_preprocessing,
-            skip_postprocessing=skip_postprocessing,
+            partial(
+                self._predict_with_blocking_impl,
+                ns=ns,
+                skip_input_padding=skip_input_padding,
+                batch_size=batch_size,
+                skip_preprocessing=skip_preprocessing,
+                skip_postprocessing=skip_postprocessing,
+                skip_output_cropping=skip_output_cropping,
+            ),
+            skip_input_rescaling=skip_input_rescaling,
+            skip_output_rescaling=skip_output_rescaling,
             skip_output_cropping=skip_output_cropping,
         )
 
@@ -288,11 +465,14 @@ class _PredictionPipelineBase(ABC):
         skip_preprocessing: bool = False,
         skip_postprocessing: bool = False,
         skip_output_cropping: bool = False,
+        skip_input_rescaling: bool = False,
+        skip_output_rescaling: bool = False,
     ) -> Sample:
         """Predict `sample` with given `input_block_shape`.
 
         Note:
             - `input_block_shape` is expected to be a valid input shape for the model.
+            - `input_block_shape` refers to the (rescaled) input in model space.
             - Use `predict_with_blocking` to control block sizes using block size parameters.
 
         Args:
@@ -302,24 +482,41 @@ class _PredictionPipelineBase(ABC):
             skip_preprocessing: If `True`, skip all preprocessing steps.
             skip_postprocessing: If `True`, skip all postprocessing steps.
             skip_output_cropping: If `True`, skip output cropping of the model's halo.
+                Outputs that are not cropped are not rescaled either.
+            skip_input_rescaling: If `True`, skip rescaling the inputs to the model's
+                physical pixel sizes (see `apply_input_rescaling`).
+            skip_output_rescaling: If `True`, skip rescaling the outputs to the
+                original physical pixel sizes (see `apply_output_rescaling`).
         """
         sample = sample.copy()
         for pp in self._get_preceding_prediction_pipelines_for_sample(sample):
-            sample = pp._predict_with_fixed_blocking_impl(
+            sample = pp._predict_with_rescaling(
                 sample,
-                block_shape=input_block_shape,
-                skip_input_padding=False,
-                skip_preprocessing=False,
-                skip_postprocessing=False,
+                partial(
+                    pp._predict_with_fixed_blocking_impl,
+                    block_shape=input_block_shape,
+                    skip_input_padding=False,
+                    skip_preprocessing=False,
+                    skip_postprocessing=False,
+                    skip_output_cropping=False,
+                ),
+                skip_input_rescaling=False,
+                skip_output_rescaling=False,
                 skip_output_cropping=False,
             )
 
-        return self._predict_with_fixed_blocking_impl(
+        return self._predict_with_rescaling(
             sample,
-            block_shape=input_block_shape,
-            skip_input_padding=skip_input_padding,
-            skip_preprocessing=skip_preprocessing,
-            skip_postprocessing=skip_postprocessing,
+            partial(
+                self._predict_with_fixed_blocking_impl,
+                block_shape=input_block_shape,
+                skip_input_padding=skip_input_padding,
+                skip_preprocessing=skip_preprocessing,
+                skip_postprocessing=skip_postprocessing,
+                skip_output_cropping=skip_output_cropping,
+            ),
+            skip_input_rescaling=skip_input_rescaling,
+            skip_output_rescaling=skip_output_rescaling,
             skip_output_cropping=skip_output_cropping,
         )
 
@@ -380,6 +577,9 @@ class PredictionPipeline(_PredictionPipelineBase):
             PredictionPipeline | RemotePredictionPipeline
         ]
         | None = None,
+        rescale: RescaleMode = "auto",
+        rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+        rescale_order: int = DEFAULT_RESCALE_ORDER,
     ) -> None:
         """Consider using `create_prediction_pipeline` to create a `PredictionPipeline` with sensible defaults."""
         super().__init__(
@@ -387,6 +587,9 @@ class PredictionPipeline(_PredictionPipelineBase):
             default_blocksize_parameter=default_blocksize_parameter,
             default_batch_size=default_batch_size,
             preceding_prediction_pipelines=preceding_prediction_pipelines,
+            rescale=rescale,
+            rescale_tolerance=rescale_tolerance,
+            rescale_order=rescale_order,
         )
 
         if model_description.run_mode:
@@ -708,12 +911,22 @@ class RemotePredictionPipeline(_PredictionPipelineBase):
             PredictionPipeline | RemotePredictionPipeline
         ]
         | None = None,
+        rescale: RescaleMode = "auto",
+        rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+        rescale_order: int = DEFAULT_RESCALE_ORDER,
     ) -> None:
+        """
+        Note:
+            Inputs and outputs are rescaled locally (see `apply_input_rescaling`).
+        """
         super().__init__(
             model_descr,
             default_blocksize_parameter=default_blocksize_parameter,
             default_batch_size=default_batch_size,
             preceding_prediction_pipelines=preceding_prediction_pipelines,
+            rescale=rescale,
+            rescale_tolerance=rescale_tolerance,
+            rescale_order=rescale_order,
         )
         self._server = server
 
@@ -744,14 +957,19 @@ def create_prediction_pipeline(
         PredictionPipeline | RemotePredictionPipeline
     ]
     | None = None,
+    rescale: RescaleMode = "auto",
+    rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+    rescale_order: int = DEFAULT_RESCALE_ORDER,
 ) -> PredictionPipeline:
     """
     Creates prediction pipeline which includes:
+    * rescaling of inputs to the model's physical pixel sizes
     * computation of input statistics
     * preprocessing
     * model prediction
     * computation of output statistics
     * postprocessing
+    * rescaling of outputs to the original physical pixel sizes
 
     Args:
         bioimageio_model: A bioimageio model description.
@@ -783,6 +1001,19 @@ def create_prediction_pipeline(
             use the outputs of those preceding pipelines as inputs for the current model.
             If no preceding prediction pipelines for a model are provided, prediction pipelines using the
             same devices and weight format as for the current model will be created for any required preceding models.
+        rescale: Default rescaling mode, see `RescaleMode`.
+            Inputs are rescaled to the physical pixel sizes of the model (`scale` and `unit` of
+            space and time axes) if the input tensors specify their physical pixel sizes
+            (see `Tensor.set_physical_scale` and `Tensor.set_physical_scale_unit`).
+            Outputs are rescaled to the original pixel sizes of the inputs.
+            The samples of **dataset_for_initial_statistics** are rescaled as well.
+        rescale_tolerance: Relative tolerance of physical pixel size mismatches that
+            are not rescaled, e.g. 0.05 to not rescale pixel sizes within 5% of the model's.
+            Rescaling factors are snapped to integer factors (or their inverse) within
+            this tolerance.
+        rescale_order: Spline interpolation order (0-5) to rescale data that is not
+            nominal/ordinal. Nominal/ordinal data is rescaled by nearest neighbor
+            interpolation.
     """
     weights_format = weight_format or weights_format
     del weight_format
@@ -798,7 +1029,7 @@ def create_prediction_pipeline(
     input_ids = get_member_ids(bioimageio_model.inputs)
     input_descrs = dict(zip(input_ids, bioimageio_model.inputs))
 
-    def dataset():
+    def get_samples():
         common_stat: Stat = {}
         for i, x in enumerate(dataset_for_initial_statistics):
             if isinstance(x, Sample):
@@ -820,6 +1051,22 @@ def create_prediction_pipeline(
                     stat=common_stat,
                     id=i,
                 )
+
+    def dataset():
+        """samples rescaled like the inputs for prediction"""
+        for sample in get_samples():
+            rescaling = plan_input_rescaling(
+                bioimageio_model,
+                sample,
+                mode=rescale,
+                tolerance=rescale_tolerance,
+                order=rescale_order,
+            )
+            if rescaling.inputs:
+                sample = sample.copy()
+                rescale_sample_inputs(bioimageio_model, sample, rescaling)
+
+            yield sample
 
     preprocessing, postprocessing = setup_pre_and_postprocessing(
         bioimageio_model,
@@ -860,6 +1107,9 @@ def create_prediction_pipeline(
                 dataset_for_initial_statistics=dataset_for_initial_statistics,
                 keep_updating_initial_dataset_statistics=keep_updating_initial_dataset_statistics,
                 fixed_dataset_statistics=fixed_dataset_statistics,
+                rescale=rescale,
+                rescale_tolerance=rescale_tolerance,
+                rescale_order=rescale_order,
             ),
         )
 
@@ -871,6 +1121,9 @@ def create_prediction_pipeline(
         postprocessing=postprocessing,
         default_blocksize_parameter=default_blocksize_parameter,
         preceding_prediction_pipelines=preceding_prediction_pipelines,
+        rescale=rescale,
+        rescale_tolerance=rescale_tolerance,
+        rescale_order=rescale_order,
     )
     logger.info(
         "Created prediction pipeline for '{}' with {} adapter",
@@ -888,6 +1141,9 @@ def create_remote_prediction_pipeline(
     precomputed_statistics: Mapping[Measure, MeasureValue] = MappingProxyType({}),
     default_blocksize_parameter: BlocksizeParameter = 10,  # TODO: default to None and find smart blocksize params per axis to reduce overlap of blocks with large halo
     default_batch_size: int = 1,
+    rescale: RescaleMode = "auto",
+    rescale_tolerance: float = DEFAULT_RESCALE_TOLERANCE,
+    rescale_order: int = DEFAULT_RESCALE_ORDER,
 ) -> RemotePredictionPipeline:
     """Create a `RemotePredictionPipeline` for the given `model_description`.
 
@@ -900,6 +1156,12 @@ def create_remote_prediction_pipeline(
             responsibility to use samples with the corresponding statistics available in `sample.stat`.
         default_blocksize_parameter: Allows to control the default block size with a single parameter for blockwise predictions. (not all models support this)
         default_batch_size: Default batch size to use
+        rescale: Default rescaling mode, see `RescaleMode` and `create_prediction_pipeline`.
+            Rescaling is applied locally (not on the server).
+        rescale_tolerance: Relative tolerance of physical pixel size mismatches that
+            are not rescaled, see `create_prediction_pipeline`.
+        rescale_order: Spline interpolation order (0-5) to rescale data that is not
+            nominal/ordinal, see `create_prediction_pipeline`.
     """
 
     if server_type is None:
@@ -924,4 +1186,7 @@ def create_remote_prediction_pipeline(
         precomputed_statistics=precomputed_statistics,
         default_blocksize_parameter=default_blocksize_parameter,
         default_batch_size=default_batch_size,
+        rescale=rescale,
+        rescale_tolerance=rescale_tolerance,
+        rescale_order=rescale_order,
     )

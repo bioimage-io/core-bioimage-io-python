@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "bioimageio.spec ==0.5.17.0",
+    "bioimageio.spec ==0.5.18.0",
     "dask[array]",
     "imagecodecs",
     "imageio>=2.10",
@@ -15,6 +15,7 @@ dependencies = [
     "pydantic-settings>=2.5,<3",
     "pydantic>=2.7.0,<3",
     "ruyaml",
+    "scikit-image>=0.19",
     "scipy",
     "tqdm",
     "typing-extensions",
@@ -112,6 +113,8 @@ docs = [
     "mkdocs-literate-nav",
     "mkdocs-material",
     "mkdocs-section-index",
+    "pyright==1.1.414",
+    "ruff>=0.17.6", # for mkdocstrings signature formatting
 ]
 
 [build-system]

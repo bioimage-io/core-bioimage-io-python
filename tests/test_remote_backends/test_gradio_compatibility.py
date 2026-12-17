@@ -52,7 +52,10 @@ def test_prediction_round_trip(
         actual.members[MemberId("raw")].to_numpy(), np.arange(4)
     )
     create.assert_called_once_with(
-        adapter.model_descr, model_adapter=adapter, fixed_dataset_statistics={}
+        adapter.model_descr,
+        model_adapter=adapter,
+        fixed_dataset_statistics={},
+        rescale="none",  # clients rescale
     )
     kwargs = {
         "skip_preprocessing": True,
