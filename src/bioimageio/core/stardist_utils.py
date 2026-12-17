@@ -704,7 +704,7 @@ def _create_model_descr(
                 channel_names=[Identifier("instance_labels")],
             ),
         ],
-        data=NominalOrOrdinalDataDescr(values="ids", type="int32"),
+        data=NominalOrOrdinalDataDescr(values="instance_ids", type="int32"),
         test_tensor=FileDescr(source=test_output_instance_labels_path),
         sample_tensor=FileDescr(source=sample_output_instance_labels_path),
         postprocessing=[StardistPostprocessingDescr(kwargs=stardist_postproc_kwargs)],

@@ -1,4 +1,4 @@
-### 0.12.2 (not yet released)
+### 0.13.0
 
 - rescale inputs to the physical pixel sizes of a model (`scale` and `unit` of its space and time axes)
   and outputs back to the original pixel sizes of the inputs:
@@ -21,8 +21,11 @@
   - new dependency: scikit-image
 - `Tensor.set_physical_scale` only stores given (not `None`) scales,
   such that unknown scales are distinguishable from a scale of 1.0.
-- StarDist models created with `bioimageio.core.stardist_utils` describe their instance labels with `values: ids`.
+- StarDist models created with `bioimageio.core.stardist_utils` describe their instance labels with `values: instance_ids`.
 - bump spec to 0.5.18.0
+- When a model provides multiple weight formats, prediction tries the next format in priority order if loading
+  the model or running inference fails. If all formats fail, the error includes the failures from each format.
+- Fix minimum size estimates for input axes with a negative `SizeReference.offset`.
 - `GradioModelAdapter.test()` and `.load()` raise the server error if the request fails even with
   the model uploaded, instead of returning `None` (`test()`) or failing silently (`load()`);
   `test()` now always returns a `ValidationSummary`.
@@ -30,7 +33,7 @@
   the test, so a weight format that fails to load (e.g. a missing dependency of a
   `pytorch_state_dict` architecture) is reported in the validation summary instead of failing the
   request.
-- add support for float64 constants in torchscript models on MPS
+- Fix loading TorchScript models with float64 scalar constants on MPS.
 
 ### 0.12.1
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from math import ceil
 from typing import Any, cast, get_args
 
 import dask.array as da
@@ -164,7 +165,7 @@ def test_rescale_tensor_is_independent_of_blocks(
     whole = rescale_tensor(t, factors, order=order)
     assert isinstance(whole.data.data, np.ndarray)
     assert whole.dtype == t.dtype
-    expected_shape = {a: int(np.ceil(t.sizes[a] * f)) for a, f in factors.items()}
+    expected_shape = {a: ceil(t.sizes[a] * f) for a, f in factors.items()}
     assert {a: whole.sizes[a] for a in factors} == expected_shape
 
     blocks = rescale_tensor(t, factors, order=order, block_shape={Y: 20, X: 16})
@@ -315,7 +316,9 @@ def _get_model(*, with_labels: bool = False, step: int = 16) -> v0_5.ModelDescr:
             v0_5.OutputTensorDescr(
                 id=LABELS,
                 axes=output_axes(),
-                data=v0_5.NominalOrOrdinalDataDescr(values="ids", type="uint16"),
+                data=v0_5.NominalOrOrdinalDataDescr(
+                    values="instance_ids", type="uint16"
+                ),
             )
         )
 

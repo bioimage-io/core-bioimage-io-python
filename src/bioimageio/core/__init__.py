@@ -15,7 +15,7 @@ Other notable bioimageio.core functionalities include:
 - Computing statistics on datasets (represented as sequences of samples), see `compute_dataset_measures`.
 """
 
-__version__ = "0.12.1"
+__version__ = "0.13.0"
 from loguru import logger
 
 logger.disable("bioimageio.core")
