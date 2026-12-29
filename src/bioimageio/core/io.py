@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from io import BytesIO, TextIOWrapper
 from itertools import chain
-from pathlib import Path, PosixPath, PurePath, PurePosixPath
+from pathlib import Path, PurePath, PurePosixPath
 from shutil import copyfileobj
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypedDict, cast
 
@@ -1373,17 +1373,17 @@ def _get_file_source_extension_and_internal_path(
 ):
     internal_path = None
     if isinstance(source, (HttpUrl, RootHttpUrl, FtpUrl)):
-        original_source_path = PosixPath(source.path or "")
+        original_source_path = PurePosixPath(source.path or "")
         parents: Iterable[FtpUrl | RootHttpUrl | Path | ZipPath] = source.parents
     elif isinstance(source, ZipPath):
-        original_source_path = PosixPath(source.filename)
+        original_source_path = PurePosixPath(source.filename.as_posix())
         parents = []
         p = source
         while p != p.parent:
             parents.append(p.parent)
             p = p.parent
     else:
-        original_source_path = PosixPath(source)
+        original_source_path = PurePosixPath(source.as_posix())
         parents = source.parents
 
     file_source = source
@@ -1392,14 +1392,14 @@ def _get_file_source_extension_and_internal_path(
         if extensions:
             file_source = parent
             if isinstance(parent, (RootHttpUrl, FtpUrl)):
-                parent_path = PosixPath(parent.path or "")
+                parent_path = PurePosixPath(parent.path or "")
             elif isinstance(parent, ZipPath):
-                parent_path = PosixPath(parent.filename)
+                parent_path = PurePosixPath(parent.filename.as_posix())
             else:
-                parent_path = PosixPath(parent)
+                parent_path = PurePosixPath(parent.as_posix())
 
             internal_path = original_source_path.relative_to(parent_path)
-            if internal_path == PosixPath("."):
+            if internal_path == PurePosixPath("."):
                 internal_path = None
 
             break
