@@ -283,6 +283,65 @@ def test_tensor_io(
         assert (actual == expected).to_numpy().all()
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 12),
+    reason="tifffile tensor loading and saving requires Python >=3.12.",
+)
+@pytest.mark.parametrize(
+    "dtype",
+    [
+        "bool",
+        "int8",
+        "uint8",
+        "uint16",
+        "int32",
+        "uint32",
+        "int64",
+        "float32",
+        "float64",
+    ],
+)
+@pytest.mark.parametrize(
+    ("dims", "shape"),
+    [
+        ("bcyx", (1, 1, 5, 6)),
+        ("bcyx", (1, 2, 5, 6)),
+        ("byxc", (1, 5, 6, 2)),
+        ("byxc", (1, 5, 6, 3)),
+        ("bczyx", (1, 2, 3, 5, 6)),
+        ("bczyx", (1, 2, 7, 5, 6)),
+    ],
+)
+def test_tiff_roundtrip_keeps_axes_for_any_dtype(
+    dtype: str, dims: str, shape: tuple[int, ...], tmp_path: Path
+):
+    from bioimageio.core import Tensor
+    from bioimageio.core.io import load_tensor, save_tensor
+
+    data = (np.arange(np.prod(shape)).reshape(shape) % 100).astype(dtype)
+    expected = Tensor.from_numpy(data, dims=dims)
+    scale = {AxisId("y"): 0.5, AxisId("x"): 0.25}
+    if "z" in dims:
+        scale[AxisId("z")] = 2.0
+
+    expected.set_physical_scale(scale)
+    expected.set_physical_scale_unit({a: "micrometer" for a in scale})
+    path = tmp_path / "img.tif"
+    save_tensor(path, expected)
+
+    actual = load_tensor(path, axes=expected.dims)
+    assert actual.dims == expected.dims
+    assert actual.dtype == dtype
+    np.testing.assert_array_equal(actual.to_numpy(), data)
+    actual_scale = actual.get_physical_scale()
+    assert {a: actual_scale[a] for a in scale} == pytest.approx(scale)
+    assert actual.get_physical_scale_unit()[AxisId("x")] == "micrometer"
+
+    # other readers do not get additional singleton axes
+    tifffile = pytest.importorskip("tifffile")
+    assert sorted(tifffile.imread(path).shape) == sorted(n for n in shape if n != 1)
+
+
 @pytest.mark.parametrize("zarr_format", [2, 3])
 @pytest.mark.parametrize("io_lib", ["clearscale", "bioio"])
 @pytest.mark.parametrize("internal_path", ["", "0"])
