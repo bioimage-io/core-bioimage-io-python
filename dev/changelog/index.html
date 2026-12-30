@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
     
     
       
@@ -61,7 +61,7 @@
     
       <link rel="stylesheet" href="../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -490,6 +490,8 @@
       
         
       
+        
+      
     
     
     
@@ -655,6 +657,43 @@
 
   <h1>Changelog</h1>
 
+<h3 id="0130">0.13.0<a class="headerlink" href="#0130" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>rescale inputs to the physical pixel sizes of a model (<code>scale</code> and <code>unit</code> of its space and time axes)
+  and outputs back to the original pixel sizes of the inputs:</li>
+<li>new <code>rescale</code>, <code>rescale_tolerance</code> (default 5%) and <code>rescale_order</code> (default 2) arguments of <code>predict</code>,
+    <code>predict_many</code>, <code>create_prediction_pipeline</code>, <code>create_remote_prediction_pipeline</code> and the <code>predict</code> CLI command.</li>
+<li><code>rescale</code> modes: <code>"auto"</code> (default: rescale if the input tensors and the model specify physical pixel sizes),
+    <code>"only-inputs"</code>, <code>"inputs-and-outputs"</code> (both fail if pixel sizes are missing) and <code>"none"</code>.</li>
+<li>physical pixel sizes of input tensors are read from <code>Tensor.get_physical_scale</code> and
+    <code>Tensor.get_physical_scale_unit</code> (e.g. set from image file metadata; common unit spellings like 'µm' are understood).</li>
+<li>pixel sizes within the tolerance are not rescaled; rescaling factors are snapped to integer factors within the
+    tolerance and otherwise rounded to fractions with small denominators (with a warning), such that rescaling
+    can be computed blockwise (also lazily with known output shapes).</li>
+<li>integer downscaling uses <code>skimage.transform.downscale_local_mean</code>, other factors <code>skimage.transform.resize</code>;
+    nominal/ordinal data (e.g. labels) is rescaled with nearest neighbor interpolation.</li>
+<li>rescaled inputs are padded to the next valid input size of the model; outputs are cropped accordingly.</li>
+<li>new <code>PredictionPipeline.apply_input_rescaling</code> and <code>.apply_output_rescaling</code> methods and
+    <code>skip_input_rescaling</code>/<code>skip_output_rescaling</code> arguments of the <code>predict_*</code> methods.</li>
+<li>samples of <code>dataset_for_initial_statistics</code> are rescaled as well.</li>
+<li>new module <code>bioimageio.core.rescaling</code> (e.g. <code>rescale_tensor</code>).</li>
+<li>new dependency: scikit-image</li>
+<li><code>Tensor.set_physical_scale</code> only stores given (not <code>None</code>) scales,
+  such that unknown scales are distinguishable from a scale of 1.0.</li>
+<li>StarDist models created with <code>bioimageio.core.stardist_utils</code> describe their instance labels with <code>values: instance_ids</code>.</li>
+<li>bump spec to 0.5.18.0</li>
+<li>When a model provides multiple weight formats, prediction tries the next format in priority order if loading
+  the model or running inference fails. If all formats fail, the error includes the failures from each format.</li>
+<li>Fix minimum size estimates for input axes with a negative <code>SizeReference.offset</code>.</li>
+<li><code>GradioModelAdapter.test()</code> and <code>.load()</code> raise the server error if the request fails even with
+  the model uploaded, instead of returning <code>None</code> (<code>test()</code>) or failing silently (<code>load()</code>);
+  <code>test()</code> now always returns a <code>ValidationSummary</code>.</li>
+<li>Gradio server <code>test_model</code> no longer loads a model adapter (default weight format) before running
+  the test, so a weight format that fails to load (e.g. a missing dependency of a
+  <code>pytorch_state_dict</code> architecture) is reported in the validation summary instead of failing the
+  request.</li>
+<li>Fix loading TorchScript models with float64 scalar constants on MPS.</li>
+</ul>
 <h3 id="0121">0.12.1<a class="headerlink" href="#0121" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>support <code>zero_mean_unit_variance</code> with <code>scale: mad</code>: new measures <code>SampleMad</code> and <code>DatasetMad</code>

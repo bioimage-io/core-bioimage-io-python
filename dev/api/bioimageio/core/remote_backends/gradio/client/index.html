@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../../../../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -449,6 +449,8 @@
       
         
           
+        
+      
         
       
         
@@ -983,7 +985,7 @@
               <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioModelAdapter.load">load</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Load the model adapter and prepare it for inference.</p>
+                  <p>Load the model on the server.</p>
                 </div>
               </td>
             </tr>
@@ -991,7 +993,7 @@
               <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioModelAdapter.test">test</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Run the bioimageio model test.</p>
+                  <p>Run <code>bioimageio.core.test_model</code> on the server.</p>
                 </div>
               </td>
             </tr>
@@ -1068,8 +1070,7 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">27</span>
-<span class="normal">28</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">28</span>
 <span class="normal">29</span>
 <span class="normal">30</span>
 <span class="normal">31</span>
@@ -1090,7 +1091,8 @@
 <span class="normal">46</span>
 <span class="normal">47</span>
 <span class="normal">48</span>
-<span class="normal">49</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_description</span><span class="p">:</span> <span class="n">AnyModelDescr</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">server</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="normal">49</span>
+<span class="normal">50</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_description</span><span class="p">:</span> <span class="n">AnyModelDescr</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">server</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize the GradioModelAdapter.</span>
 
 <span class="sd">    Note:</span>
@@ -1249,13 +1251,13 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_model_adapter.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">164</span>
-<span class="normal">165</span>
-<span class="normal">166</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">166</span>
 <span class="normal">167</span>
 <span class="normal">168</span>
 <span class="normal">169</span>
-<span class="normal">170</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Close the model adapter, freeing any resources.</span>
 
 <span class="sd">    Note:</span>
@@ -1320,24 +1322,24 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_model_adapter.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">488</span>
-<span class="normal">489</span>
-<span class="normal">490</span>
-<span class="normal">491</span>
-<span class="normal">492</span>
-<span class="normal">493</span>
-<span class="normal">494</span>
-<span class="normal">495</span>
-<span class="normal">496</span>
-<span class="normal">497</span>
-<span class="normal">498</span>
-<span class="normal">499</span>
-<span class="normal">500</span>
-<span class="normal">501</span>
-<span class="normal">502</span>
-<span class="normal">503</span>
-<span class="normal">504</span>
-<span class="normal">505</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">685</span>
+<span class="normal">686</span>
+<span class="normal">687</span>
+<span class="normal">688</span>
+<span class="normal">689</span>
+<span class="normal">690</span>
+<span class="normal">691</span>
+<span class="normal">692</span>
+<span class="normal">693</span>
+<span class="normal">694</span>
+<span class="normal">695</span>
+<span class="normal">696</span>
+<span class="normal">697</span>
+<span class="normal">698</span>
+<span class="normal">699</span>
+<span class="normal">700</span>
+<span class="normal">701</span>
+<span class="normal">702</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span> <span class="n">inputs</span><span class="p">:</span> <span class="n">PerMember</span><span class="p">[</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Array</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PerMember</span><span class="p">[</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
     <span class="n">input_dims</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_input_ids</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_input_axes</span><span class="p">))</span>
@@ -1380,9 +1382,7 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_model_adapter.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 94</span>
-<span class="normal"> 95</span>
-<span class="normal"> 96</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 96</span>
 <span class="normal"> 97</span>
 <span class="normal"> 98</span>
 <span class="normal"> 99</span>
@@ -1414,7 +1414,9 @@
 <span class="normal">125</span>
 <span class="normal">126</span>
 <span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_output_shape</span><span class="p">(</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_output_shape</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">input_shape</span><span class="p">:</span> <span class="n">PerMember</span><span class="p">[</span><span class="n">PerAxis</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PerMember</span><span class="p">[</span><span class="n">PerAxis</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
@@ -1468,43 +1470,48 @@
 
     <div class="doc doc-contents ">
 
-        <p>Load the model adapter and prepare it for inference.</p>
+        <p>Load the model on the server.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="Exception">Exception</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The server error if loading failed even with the model uploaded.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
           
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">70</span>
-<span class="normal">71</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">71</span>
 <span class="normal">72</span>
 <span class="normal">73</span>
 <span class="normal">74</span>
 <span class="normal">75</span>
 <span class="normal">76</span>
-<span class="normal">77</span>
-<span class="normal">78</span>
-<span class="normal">79</span>
-<span class="normal">80</span>
-<span class="normal">81</span>
-<span class="normal">82</span>
-<span class="normal">83</span>
-<span class="normal">84</span>
-<span class="normal">85</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="k">for</span> <span class="n">model_data</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_serialized_model</span><span class="p">):</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_client</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span>
-                <span class="n">api_name</span><span class="o">=</span><span class="s2">"/load_model"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model_data</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sha256</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">model_data</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                    <span class="s2">"Failed to load model on server with model_data, error was: </span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span>
-                    <span class="nb">len</span><span class="p">(</span><span class="n">model_data</span><span class="p">),</span>
-                    <span class="n">e</span><span class="p">,</span>
-                <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">result</span><span class="p">:</span>
-                <span class="k">break</span>
+<span class="normal">77</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load the model on the server.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        Exception: The server error if loading failed even with the model uploaded.</span>
+<span class="sd">    """</span>
+    <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit_with_upload_fallback</span><span class="p">(</span><span class="s2">"/load_model"</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -1519,52 +1526,87 @@
 
 
 <a href="#bioimageio.core.remote_backends.gradio.client.GradioModelAdapter.test" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">test</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../../../#bioimageio.core.ValidationSummary">ValidationSummary</a></span> <span class="o">|</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">test</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../../../#bioimageio.core.ValidationSummary">ValidationSummary</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Run the bioimageio model test.</p>
+        <p>Run <code>bioimageio.core.test_model</code> on the server.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../../../#bioimageio.core.ValidationSummary">ValidationSummary</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The server's validation summary (its status may be "failed").</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="Exception">Exception</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The server error if the test could not run, even with the
+model uploaded.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
           
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 87</span>
-<span class="normal"> 88</span>
-<span class="normal"> 89</span>
-<span class="normal"> 90</span>
-<span class="normal"> 91</span>
-<span class="normal"> 92</span>
-<span class="normal"> 93</span>
-<span class="normal"> 94</span>
-<span class="normal"> 95</span>
-<span class="normal"> 96</span>
-<span class="normal"> 97</span>
-<span class="normal"> 98</span>
-<span class="normal"> 99</span>
-<span class="normal">100</span>
-<span class="normal">101</span>
-<span class="normal">102</span>
-<span class="normal">103</span>
-<span class="normal">104</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ValidationSummary</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="k">for</span> <span class="n">model_data</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_serialized_model</span><span class="p">):</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_client</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span>
-                <span class="n">api_name</span><span class="o">=</span><span class="s2">"/test_model"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model_data</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sha256</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">model_data</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                    <span class="s2">"Failed to test model on server with model_data, error was: </span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span>
-                    <span class="nb">len</span><span class="p">(</span><span class="n">model_data</span><span class="p">),</span>
-                    <span class="n">e</span><span class="p">,</span>
-                <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">result</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">ValidationSummary</span><span class="o">.</span><span class="n">model_validate_json</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span>
+<span class="normal">82</span>
+<span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span>
+<span class="normal">86</span>
+<span class="normal">87</span>
+<span class="normal">88</span>
+<span class="normal">89</span>
+<span class="normal">90</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ValidationSummary</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run `bioimageio.core.test_model` on the server.</span>
 
-    <span class="k">return</span> <span class="kc">None</span>
+<span class="sd">    Returns:</span>
+<span class="sd">        The server's validation summary (its status may be "failed").</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        Exception: The server error if the test could not run, even with the</span>
+<span class="sd">            model uploaded.</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit_with_upload_fallback</span><span class="p">(</span><span class="s2">"/test_model"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ValidationSummary</span><span class="o">.</span><span class="n">model_validate_json</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -1595,8 +1637,8 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">67</span>
-<span class="normal">68</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unload</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">68</span>
+<span class="normal">69</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unload</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -1632,6 +1674,9 @@
     <span class="p">]</span> <span class="o">=</span> <span class="n"><span title="types.MappingProxyType">MappingProxyType</span></span><span class="p">({}),</span>
     <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(default_blocksize_parameter)">default_blocksize_parameter</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.BlocksizeParameter">BlocksizeParameter</a></span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
     <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(default_batch_size)">default_batch_size</span></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale)">rescale</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_tolerance)">rescale_tolerance</a></span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_TOLERANCE">DEFAULT_RESCALE_TOLERANCE</a></span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_order)">rescale_order</a></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_ORDER">DEFAULT_RESCALE_ORDER</a></span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1675,6 +1720,8 @@
 
         <p>Prediction pipeline to use the bioimage-io-gradio-runner as a fully remote prediction pipeline.</p>
 
+        <div class="language-text highlight"><pre><span></span><code>- Inputs and outputs are rescaled locally (see `rescale`).
+</code></pre></div>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1720,6 +1767,54 @@
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale)" class="doc doc-heading doc-heading-parameter">                  <code>rescale</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale)" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Default rescaling mode, see <code>RescaleMode</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;auto&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_tolerance)" class="doc doc-heading doc-heading-parameter">                  <code>rescale_tolerance</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_tolerance)" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance of physical pixel size mismatches that are not rescaled.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_TOLERANCE">DEFAULT_RESCALE_TOLERANCE</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_order)" class="doc doc-heading doc-heading-parameter">                  <code>rescale_order</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline(rescale_order)" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_ORDER">DEFAULT_RESCALE_ORDER</a></code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -1761,6 +1856,22 @@
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling">apply_input_rescaling</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Rescale the inputs of <code>sample</code> in-place to the physical pixel sizes of the model.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_output_rescaling">apply_output_rescaling</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Rescale the outputs of <code>sample</code> in-place to the original physical pixel sizes</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.get_status">get_status</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -1780,7 +1891,7 @@
               <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking">predict_with_blocking</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  
+                  <p>Predict <code>sample</code> blockwise with block sizes parameterized by <code>ns</code>.</p>
                 </div>
               </td>
             </tr>
@@ -1869,6 +1980,39 @@
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale">rescale</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Default rescaling mode of this pipeline (see <code>RescaleMode</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_order">rescale_order</a></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Default spline interpolation order to rescale (non-nominal/ordinal) data.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_tolerance">rescale_tolerance</a></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Default relative tolerance of physical pixel size mismatches</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.server">server</a></code></td>
             <td>
                   <code><span title="str">str</span></code>
@@ -1884,24 +2028,7 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">150</span>
-<span class="normal">151</span>
-<span class="normal">152</span>
-<span class="normal">153</span>
-<span class="normal">154</span>
-<span class="normal">155</span>
-<span class="normal">156</span>
-<span class="normal">157</span>
-<span class="normal">158</span>
-<span class="normal">159</span>
-<span class="normal">160</span>
-<span class="normal">161</span>
-<span class="normal">162</span>
-<span class="normal">163</span>
-<span class="normal">164</span>
-<span class="normal">165</span>
-<span class="normal">166</span>
-<span class="normal">167</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">167</span>
 <span class="normal">168</span>
 <span class="normal">169</span>
 <span class="normal">170</span>
@@ -1919,7 +2046,34 @@
 <span class="normal">182</span>
 <span class="normal">183</span>
 <span class="normal">184</span>
-<span class="normal">185</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">model_description</span><span class="p">:</span> <span class="n">AnyModelDescr</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -1927,14 +2081,21 @@
     <span class="n">precomputed_statistics</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Measure</span><span class="p">,</span> <span class="n">MeasureValue</span><span class="p">]</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">({}),</span>
     <span class="n">default_blocksize_parameter</span><span class="p">:</span> <span class="n">BlocksizeParameter</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
     <span class="n">default_batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">rescale</span><span class="p">:</span> <span class="n">RescaleMode</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">rescale_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_RESCALE_TOLERANCE</span><span class="p">,</span>
+    <span class="n">rescale_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_RESCALE_ORDER</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Note:</span>
 <span class="sd">        - This pipeline requires an environment with the same gradio version as the one used on the bioimage-io-gradio-runner server.</span>
+<span class="sd">        - Inputs and outputs are rescaled locally (see `rescale`).</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        model_description: The model to run inference with.</span>
 <span class="sd">        server: The URL or Hugging Face space name of a running bioimageio gradio server instance (Note: default server might not be availabile/compatible!).</span>
+<span class="sd">        rescale: Default rescaling mode, see `RescaleMode`.</span>
+<span class="sd">        rescale_tolerance: Relative tolerance of physical pixel size mismatches that are not rescaled.</span>
+<span class="sd">        rescale_order: Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.</span>
 <span class="sd">    """</span>
     <span class="n">server</span> <span class="o">=</span> <span class="n">server</span> <span class="ow">or</span> <span class="n">settings</span><span class="o">.</span><span class="n">gradio_server</span>
     <span class="k">if</span> <span class="n">server</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1947,6 +2108,9 @@
         <span class="n">server</span><span class="o">=</span><span class="n">server</span><span class="p">,</span>
         <span class="n">default_blocksize_parameter</span><span class="o">=</span><span class="n">default_blocksize_parameter</span><span class="p">,</span>
         <span class="n">default_batch_size</span><span class="o">=</span><span class="n">default_batch_size</span><span class="p">,</span>
+        <span class="n">rescale</span><span class="o">=</span><span class="n">rescale</span><span class="p">,</span>
+        <span class="n">rescale_tolerance</span><span class="o">=</span><span class="n">rescale_tolerance</span><span class="p">,</span>
+        <span class="n">rescale_order</span><span class="o">=</span><span class="n">rescale_order</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_client</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -2064,6 +2228,82 @@
 
 
 
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Default rescaling mode of this pipeline (see <code>RescaleMode</code>).</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_order" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_order</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_order" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_order</span><span class="p">:</span> <span class="n"><span title="int">int</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Default spline interpolation order to rescale (non-nominal/ordinal) data.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_tolerance" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_tolerance</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.rescale_tolerance" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_tolerance</span><span class="p">:</span> <span class="n"><span title="float">float</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Default relative tolerance of physical pixel size mismatches
+that are not rescaled.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.server" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">server</span>
 
@@ -2103,9 +2343,9 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">97</span>
-<span class="normal">98</span>
-<span class="normal">99</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
     <span class="k">return</span> <span class="bp">self</span>
 </code></pre></div></td></tr></table></div>
@@ -2131,11 +2371,288 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">101</span>
-<span class="normal">102</span>
-<span class="normal">103</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_val</span><span class="p">,</span> <span class="n">exc_tb</span><span class="p">):</span>  <span class="c1"># type: ignore</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_val</span><span class="p">,</span> <span class="n">exc_tb</span><span class="p">):</span>  <span class="c1"># type: ignore</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
     <span class="k">return</span> <span class="kc">False</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">apply_input_rescaling</span>
+
+
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">apply_input_rescaling</span><span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(sample)">sample</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(mode)">mode</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(tolerance)">tolerance</a></span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(order)">order</a></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.SampleRescaling">SampleRescaling</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rescale the inputs of <code>sample</code> in-place to the physical pixel sizes of the model.</p>
+<p>Only space and time axes are rescaled, and only if both the input tensor
+(see <code>Tensor.set_physical_scale</code> and <code>Tensor.set_physical_scale_unit</code>)
+and the model specify their physical pixel size (<code>scale</code> and <code>unit</code>).
+Rescaled inputs are padded at the end to the next valid input size of the model
+(recorded in <code>Tensor.padding</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(sample)" class="doc doc-heading doc-heading-parameter">                  <code>sample</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(sample)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The input sample.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(mode)" class="doc doc-heading doc-heading-parameter">                  <code>mode</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(mode)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.RescaleMode">RescaleMode</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rescaling mode (default: <code>rescale</code>), see <code>RescaleMode</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(tolerance)" class="doc doc-heading doc-heading-parameter">                  <code>tolerance</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(tolerance)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance of physical pixel size mismatches
+that are not rescaled (default: <code>rescale_tolerance</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(order)" class="doc doc-heading doc-heading-parameter">                  <code>order</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_input_rescaling(order)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Spline interpolation order for non-nominal/ordinal data
+(default: <code>rescale_order</code>).
+Nominal/ordinal data is always rescaled by nearest neighbor interpolation.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.SampleRescaling">SampleRescaling</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The applied rescaling to rescale the outputs with <code>apply_output_rescaling</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+          
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">apply_input_rescaling</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="n">RescaleMode</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SampleRescaling</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Rescale the inputs of `sample` in-place to the physical pixel sizes of the model.</span>
+
+<span class="sd">    Only space and time axes are rescaled, and only if both the input tensor</span>
+<span class="sd">    (see `Tensor.set_physical_scale` and `Tensor.set_physical_scale_unit`)</span>
+<span class="sd">    and the model specify their physical pixel size (`scale` and `unit`).</span>
+<span class="sd">    Rescaled inputs are padded at the end to the next valid input size of the model</span>
+<span class="sd">    (recorded in `Tensor.padding`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        sample: The input sample.</span>
+<span class="sd">        mode: Rescaling mode (default: `rescale`), see `RescaleMode`.</span>
+<span class="sd">        tolerance: Relative tolerance of physical pixel size mismatches</span>
+<span class="sd">            that are not rescaled (default: `rescale_tolerance`).</span>
+<span class="sd">        order: Spline interpolation order for non-nominal/ordinal data</span>
+<span class="sd">            (default: `rescale_order`).</span>
+<span class="sd">            Nominal/ordinal data is always rescaled by nearest neighbor interpolation.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The applied rescaling to rescale the outputs with `apply_output_rescaling`.</span>
+<span class="sd">    """</span>
+    <span class="n">rescaling</span> <span class="o">=</span> <span class="n">plan_input_rescaling</span><span class="p">(</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model_descr</span><span class="p">,</span>
+        <span class="n">sample</span><span class="p">,</span>
+        <span class="n">mode</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_rescale</span> <span class="k">if</span> <span class="n">mode</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">mode</span><span class="p">,</span>
+        <span class="n">tolerance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_rescale_tolerance</span> <span class="k">if</span> <span class="n">tolerance</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tolerance</span><span class="p">,</span>
+        <span class="n">order</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_rescale_order</span> <span class="k">if</span> <span class="n">order</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">order</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">rescale_sample_inputs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model_descr</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">rescaling</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">rescaling</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_output_rescaling" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">apply_output_rescaling</span>
+
+
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_output_rescaling" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">apply_output_rescaling</span><span class="p">(</span>
+    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_output_rescaling(sample)">sample</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span><span class="p">,</span> <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.apply_output_rescaling(rescaling)">rescaling</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../rescaling/#bioimageio.core.rescaling.SampleRescaling">SampleRescaling</a></span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rescale the outputs of <code>sample</code> in-place to the original physical pixel sizes
+of the inputs (see <code>apply_input_rescaling</code>).</p>
+<p>With <code>rescaling.mode == "only-inputs"</code> only the output regions corresponding to
+the valid size padding of rescaled inputs are cropped.</p>
+
+
+<details class="note" open>
+  <summary>Note</summary>
+  <p>Apply output rescaling to the final outputs, i.e. after postprocessing
+and output cropping.</p>
+</details>
+          
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">apply_output_rescaling</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">rescaling</span><span class="p">:</span> <span class="n">SampleRescaling</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Rescale the outputs of `sample` in-place to the original physical pixel sizes</span>
+<span class="sd">    of the inputs (see `apply_input_rescaling`).</span>
+
+<span class="sd">    With `rescaling.mode == "only-inputs"` only the output regions corresponding to</span>
+<span class="sd">    the valid size padding of rescaled inputs are cropped.</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Apply output rescaling to the final outputs, i.e. after postprocessing</span>
+<span class="sd">        and output cropping.</span>
+<span class="sd">    """</span>
+    <span class="n">rescale_sample_outputs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model_descr</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">rescaling</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2161,18 +2678,18 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">265</span>
-<span class="normal">266</span>
-<span class="normal">267</span>
-<span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
-<span class="normal">273</span>
-<span class="normal">274</span>
-<span class="normal">275</span>
-<span class="normal">276</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_status</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"message"</span><span class="p">],</span> <span class="nb">str</span><span class="p">]:</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_status</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"message"</span><span class="p">],</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Check the status of the server."""</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_client</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
@@ -2207,12 +2724,12 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_server</span> <span class="o">==</span> <span class="s2">"run_in_client_process"</span><span class="p">:</span>
         <span class="c1"># run via dummy client (intended for debugging)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_client</span> <span class="o">=</span> <span class="n">_DummyClient</span><span class="p">()</span>
@@ -2233,61 +2750,257 @@
 
 <a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">predict_with_blocking</span><span class="p">(</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(sample)">sample</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(ns)">ns</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5">v0_5</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5.ParameterizedSize_N&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5.ParameterizedSize_N">ParameterizedSize_N</a></span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(sample)">sample</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(ns)">ns</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5">v0_5</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5.ParameterizedSize_N&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5.ParameterizedSize_N">ParameterizedSize_N</a></span>
     <span class="o">|</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span>
         <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.MemberId">MemberId</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../axis/#bioimageio.core.axis.AxisId">AxisId</a></span><span class="p">],</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5">v0_5</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5.ParameterizedSize_N&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5.ParameterizedSize_N">ParameterizedSize_N</a></span>
     <span class="p">]</span>
     <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(batch_size)">batch_size</span></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_padding)">skip_input_padding</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_preprocessing)">skip_preprocessing</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_postprocessing)">skip_postprocessing</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n"><span title="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_cropping)">skip_output_cropping</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(batch_size)">batch_size</a></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_padding)">skip_input_padding</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_preprocessing)">skip_preprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_postprocessing)">skip_postprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_cropping)">skip_output_cropping</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_rescaling)">skip_input_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_rescaling)">skip_output_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
+        <p>Predict <code>sample</code> blockwise with block sizes parameterized by <code>ns</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(sample)" class="doc doc-heading doc-heading-parameter">                  <code>sample</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(sample)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The sample to predict on.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(ns)" class="doc doc-heading doc-heading-parameter">                  <code>ns</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(ns)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5">v0_5</a>.<a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5.ParameterizedSize_N&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5.ParameterizedSize_N">ParameterizedSize_N</a> | <span title="collections.abc.Mapping">Mapping</span>[<span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" href="../../../common/#bioimageio.core.common.MemberId">MemberId</a>, <a class="autorefs autorefs-internal" href="../../../axis/#bioimageio.core.axis.AxisId">AxisId</a>], <a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5">v0_5</a>.<a class="autorefs autorefs-external" title="&lt;code&gt;bioimageio.spec.model.v0_5.ParameterizedSize_N&lt;/code&gt;" href="https://bioimage-io.github.io/spec-bioimage-io/v0.5.17.0/api/bioimageio/spec/model/v0_5/#bioimageio.spec.model.v0_5.ParameterizedSize_N">ParameterizedSize_N</a>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Block size parameter(s) (default: the pipeline's default block size parameter).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(batch_size)" class="doc doc-heading doc-heading-parameter">                  <code>batch_size</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(batch_size)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Batch size (default: the pipeline's default batch size).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_padding)" class="doc doc-heading doc-heading-parameter">                  <code>skip_input_padding</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_padding)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip input padding that compensates for the model's output halo.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_preprocessing)" class="doc doc-heading doc-heading-parameter">                  <code>skip_preprocessing</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_preprocessing)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip all preprocessing steps.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_postprocessing)" class="doc doc-heading doc-heading-parameter">                  <code>skip_postprocessing</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_postprocessing)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip all postprocessing steps.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_cropping)" class="doc doc-heading doc-heading-parameter">                  <code>skip_output_cropping</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_cropping)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip output cropping of the model's halo.
+Outputs that are not cropped are not rescaled either.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_input_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_input_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip rescaling the inputs to the model's
+physical pixel sizes (see <code>apply_input_rescaling</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_output_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_blocking(skip_output_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip rescaling the outputs to the
+original physical pixel sizes (see <code>apply_output_rescaling</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
           
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_with_blocking</span><span class="p">(</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span>
+<span class="normal">378</span>
+<span class="normal">379</span>
+<span class="normal">380</span>
+<span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_with_blocking</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span>
     <span class="n">ns</span><span class="p">:</span> <span class="n">v0_5</span><span class="o">.</span><span class="n">ParameterizedSize_N</span>
@@ -2299,26 +3012,56 @@
     <span class="n">skip_preprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_postprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_output_cropping</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">skip_input_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">skip_output_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sample</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Predict `sample` blockwise with block sizes parameterized by `ns`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        sample: The sample to predict on.</span>
+<span class="sd">        ns: Block size parameter(s) (default: the pipeline's default block size parameter).</span>
+<span class="sd">        batch_size: Batch size (default: the pipeline's default batch size).</span>
+<span class="sd">        skip_input_padding: If `True`, skip input padding that compensates for the model's output halo.</span>
+<span class="sd">        skip_preprocessing: If `True`, skip all preprocessing steps.</span>
+<span class="sd">        skip_postprocessing: If `True`, skip all postprocessing steps.</span>
+<span class="sd">        skip_output_cropping: If `True`, skip output cropping of the model's halo.</span>
+<span class="sd">            Outputs that are not cropped are not rescaled either.</span>
+<span class="sd">        skip_input_rescaling: If `True`, skip rescaling the inputs to the model's</span>
+<span class="sd">            physical pixel sizes (see `apply_input_rescaling`).</span>
+<span class="sd">        skip_output_rescaling: If `True`, skip rescaling the outputs to the</span>
+<span class="sd">            original physical pixel sizes (see `apply_output_rescaling`).</span>
+<span class="sd">    """</span>
     <span class="n">sample</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">pp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_preceding_prediction_pipelines_for_sample</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
-        <span class="n">sample</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_blocking_impl</span><span class="p">(</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_rescaling</span><span class="p">(</span>
             <span class="n">sample</span><span class="p">,</span>
-            <span class="n">ns</span><span class="o">=</span><span class="n">ns</span><span class="p">,</span>
-            <span class="n">skip_preprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">skip_postprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
-            <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
+            <span class="n">partial</span><span class="p">(</span>
+                <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_blocking_impl</span><span class="p">,</span>
+                <span class="n">ns</span><span class="o">=</span><span class="n">ns</span><span class="p">,</span>
+                <span class="n">skip_preprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">skip_postprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+                <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
+                <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">skip_input_rescaling</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">skip_output_rescaling</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
             <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_blocking_impl</span><span class="p">(</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_rescaling</span><span class="p">(</span>
         <span class="n">sample</span><span class="p">,</span>
-        <span class="n">ns</span><span class="o">=</span><span class="n">ns</span><span class="p">,</span>
-        <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
-        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
-        <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
-        <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+        <span class="n">partial</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_blocking_impl</span><span class="p">,</span>
+            <span class="n">ns</span><span class="o">=</span><span class="n">ns</span><span class="p">,</span>
+            <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
+            <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+            <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
+            <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+            <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">skip_input_rescaling</span><span class="o">=</span><span class="n">skip_input_rescaling</span><span class="p">,</span>
+        <span class="n">skip_output_rescaling</span><span class="o">=</span><span class="n">skip_output_rescaling</span><span class="p">,</span>
         <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -2343,6 +3086,8 @@
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_preprocessing)">skip_preprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_postprocessing)">skip_postprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_output_cropping)">skip_output_cropping</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_input_rescaling)">skip_input_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_output_rescaling)">skip_output_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span>
 </code></pre></div>
 
@@ -2355,6 +3100,7 @@
   <summary>Note</summary>
   <ul>
 <li><code>input_block_shape</code> is expected to be a valid input shape for the model.</li>
+<li><code>input_block_shape</code> refers to the (rescaled) input in model space.</li>
 <li>Use <code>predict_with_blocking</code> to control block sizes using block size parameters.</li>
 </ul>
 </details>
@@ -2459,7 +3205,42 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>True</code>, skip output cropping of the model's halo.</p>
+                <p>If <code>True</code>, skip output cropping of the model's halo.
+Outputs that are not cropped are not rescaled either.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_input_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_input_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_input_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip rescaling the inputs to the model's
+physical pixel sizes (see <code>apply_input_rescaling</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_output_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_output_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_with_fixed_blocking(skip_output_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, skip rescaling the outputs to the
+original physical pixel sizes (see <code>apply_output_rescaling</code>).</p>
               </div>
             </td>
             <td>
@@ -2473,49 +3254,69 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span>
-<span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span>
-<span class="normal">293</span>
-<span class="normal">294</span>
-<span class="normal">295</span>
-<span class="normal">296</span>
-<span class="normal">297</span>
-<span class="normal">298</span>
-<span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
-<span class="normal">302</span>
-<span class="normal">303</span>
-<span class="normal">304</span>
-<span class="normal">305</span>
-<span class="normal">306</span>
-<span class="normal">307</span>
-<span class="normal">308</span>
-<span class="normal">309</span>
-<span class="normal">310</span>
-<span class="normal">311</span>
-<span class="normal">312</span>
-<span class="normal">313</span>
-<span class="normal">314</span>
-<span class="normal">315</span>
-<span class="normal">316</span>
-<span class="normal">317</span>
-<span class="normal">318</span>
-<span class="normal">319</span>
-<span class="normal">320</span>
-<span class="normal">321</span>
-<span class="normal">322</span>
-<span class="normal">323</span>
-<span class="normal">324</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_with_fixed_blocking</span><span class="p">(</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">459</span>
+<span class="normal">460</span>
+<span class="normal">461</span>
+<span class="normal">462</span>
+<span class="normal">463</span>
+<span class="normal">464</span>
+<span class="normal">465</span>
+<span class="normal">466</span>
+<span class="normal">467</span>
+<span class="normal">468</span>
+<span class="normal">469</span>
+<span class="normal">470</span>
+<span class="normal">471</span>
+<span class="normal">472</span>
+<span class="normal">473</span>
+<span class="normal">474</span>
+<span class="normal">475</span>
+<span class="normal">476</span>
+<span class="normal">477</span>
+<span class="normal">478</span>
+<span class="normal">479</span>
+<span class="normal">480</span>
+<span class="normal">481</span>
+<span class="normal">482</span>
+<span class="normal">483</span>
+<span class="normal">484</span>
+<span class="normal">485</span>
+<span class="normal">486</span>
+<span class="normal">487</span>
+<span class="normal">488</span>
+<span class="normal">489</span>
+<span class="normal">490</span>
+<span class="normal">491</span>
+<span class="normal">492</span>
+<span class="normal">493</span>
+<span class="normal">494</span>
+<span class="normal">495</span>
+<span class="normal">496</span>
+<span class="normal">497</span>
+<span class="normal">498</span>
+<span class="normal">499</span>
+<span class="normal">500</span>
+<span class="normal">501</span>
+<span class="normal">502</span>
+<span class="normal">503</span>
+<span class="normal">504</span>
+<span class="normal">505</span>
+<span class="normal">506</span>
+<span class="normal">507</span>
+<span class="normal">508</span>
+<span class="normal">509</span>
+<span class="normal">510</span>
+<span class="normal">511</span>
+<span class="normal">512</span>
+<span class="normal">513</span>
+<span class="normal">514</span>
+<span class="normal">515</span>
+<span class="normal">516</span>
+<span class="normal">517</span>
+<span class="normal">518</span>
+<span class="normal">519</span>
+<span class="normal">520</span>
+<span class="normal">521</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_with_fixed_blocking</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span>
     <span class="n">input_block_shape</span><span class="p">:</span> <span class="n">PerMember</span><span class="p">[</span><span class="n">PerAxis</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="n">AxisSize</span><span class="p">]],</span>
@@ -2524,11 +3325,14 @@
     <span class="n">skip_preprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_postprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_output_cropping</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">skip_input_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">skip_output_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sample</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Predict `sample` with given `input_block_shape`.</span>
 
 <span class="sd">    Note:</span>
 <span class="sd">        - `input_block_shape` is expected to be a valid input shape for the model.</span>
+<span class="sd">        - `input_block_shape` refers to the (rescaled) input in model space.</span>
 <span class="sd">        - Use `predict_with_blocking` to control block sizes using block size parameters.</span>
 
 <span class="sd">    Args:</span>
@@ -2538,24 +3342,41 @@
 <span class="sd">        skip_preprocessing: If `True`, skip all preprocessing steps.</span>
 <span class="sd">        skip_postprocessing: If `True`, skip all postprocessing steps.</span>
 <span class="sd">        skip_output_cropping: If `True`, skip output cropping of the model's halo.</span>
+<span class="sd">            Outputs that are not cropped are not rescaled either.</span>
+<span class="sd">        skip_input_rescaling: If `True`, skip rescaling the inputs to the model's</span>
+<span class="sd">            physical pixel sizes (see `apply_input_rescaling`).</span>
+<span class="sd">        skip_output_rescaling: If `True`, skip rescaling the outputs to the</span>
+<span class="sd">            original physical pixel sizes (see `apply_output_rescaling`).</span>
 <span class="sd">    """</span>
     <span class="n">sample</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">pp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_preceding_prediction_pipelines_for_sample</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
-        <span class="n">sample</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_fixed_blocking_impl</span><span class="p">(</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_rescaling</span><span class="p">(</span>
             <span class="n">sample</span><span class="p">,</span>
-            <span class="n">block_shape</span><span class="o">=</span><span class="n">input_block_shape</span><span class="p">,</span>
-            <span class="n">skip_input_padding</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">skip_preprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">skip_postprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">partial</span><span class="p">(</span>
+                <span class="n">pp</span><span class="o">.</span><span class="n">_predict_with_fixed_blocking_impl</span><span class="p">,</span>
+                <span class="n">block_shape</span><span class="o">=</span><span class="n">input_block_shape</span><span class="p">,</span>
+                <span class="n">skip_input_padding</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">skip_preprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">skip_postprocessing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">skip_output_cropping</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">skip_input_rescaling</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">skip_output_rescaling</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="n">skip_output_cropping</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_fixed_blocking_impl</span><span class="p">(</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_rescaling</span><span class="p">(</span>
         <span class="n">sample</span><span class="p">,</span>
-        <span class="n">block_shape</span><span class="o">=</span><span class="n">input_block_shape</span><span class="p">,</span>
-        <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
-        <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
-        <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+        <span class="n">partial</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_fixed_blocking_impl</span><span class="p">,</span>
+            <span class="n">block_shape</span><span class="o">=</span><span class="n">input_block_shape</span><span class="p">,</span>
+            <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
+            <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
+            <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+            <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">skip_input_rescaling</span><span class="o">=</span><span class="n">skip_input_rescaling</span><span class="p">,</span>
+        <span class="n">skip_output_rescaling</span><span class="o">=</span><span class="n">skip_output_rescaling</span><span class="p">,</span>
         <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -2578,6 +3399,9 @@
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_preprocessing)">skip_preprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_postprocessing)">skip_postprocessing</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_output_cropping)">skip_output_cropping</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_input_rescaling)">skip_input_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_output_rescaling)">skip_output_rescaling</a></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="../../../sample/#bioimageio.core.sample.Sample">Sample</a></span>
 </code></pre></div>
 
@@ -2588,7 +3412,8 @@
 
 <details class="note" open>
   <summary>Note</summary>
-  <p>The sample's tensor shapes have to match the model's input tensor description.
+  <p>The sample's tensor shapes have to match the model's input tensor description
+(after input rescaling).
 If that is not the case, consider <code>predict_with_blocking</code>.</p>
 </details>
 
@@ -2676,7 +3501,42 @@ If that is not the case, consider <code>predict_with_blocking</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>True</code>, skip cropping any output halos from the model output.</p>
+                <p>if <code>True</code>, skip cropping any output halos from the model output.
+Outputs that are not cropped are not rescaled either.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_input_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_input_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_input_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>True</code>, skip rescaling the inputs to the model's
+physical pixel sizes (see <code>apply_input_rescaling</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+<h4 id="bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_output_rescaling)" class="doc doc-heading doc-heading-parameter">                  <code>skip_output_rescaling</code>
+<a href="#bioimageio.core.remote_backends.gradio.client.GradioPredictionPipeline.predict_without_blocking(skip_output_rescaling)" class="headerlink" title="Anchor link to this section for reference">¤</a></h4>            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>True</code>, skip rescaling the outputs to the
+original physical pixel sizes (see <code>apply_output_rescaling</code>).</p>
               </div>
             </td>
             <td>
@@ -2690,55 +3550,74 @@ If that is not the case, consider <code>predict_with_blocking</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/_prediction_pipeline.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span>
-<span class="normal">129</span>
-<span class="normal">130</span>
-<span class="normal">131</span>
-<span class="normal">132</span>
-<span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
-<span class="normal">137</span>
-<span class="normal">138</span>
-<span class="normal">139</span>
-<span class="normal">140</span>
-<span class="normal">141</span>
-<span class="normal">142</span>
-<span class="normal">143</span>
-<span class="normal">144</span>
-<span class="normal">145</span>
-<span class="normal">146</span>
-<span class="normal">147</span>
-<span class="normal">148</span>
-<span class="normal">149</span>
-<span class="normal">150</span>
-<span class="normal">151</span>
-<span class="normal">152</span>
-<span class="normal">153</span>
-<span class="normal">154</span>
-<span class="normal">155</span>
-<span class="normal">156</span>
-<span class="normal">157</span>
-<span class="normal">158</span>
-<span class="normal">159</span>
-<span class="normal">160</span>
-<span class="normal">161</span>
-<span class="normal">162</span>
-<span class="normal">163</span>
-<span class="normal">164</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_without_blocking</span><span class="p">(</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">predict_without_blocking</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span>
     <span class="n">skip_input_padding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_preprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_postprocessing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">skip_output_cropping</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">skip_input_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">skip_output_rescaling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sample</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Predict a whole sample at once.</span>
 
 <span class="sd">    Note:</span>
-<span class="sd">        The sample's tensor shapes have to match the model's input tensor description.</span>
+<span class="sd">        The sample's tensor shapes have to match the model's input tensor description</span>
+<span class="sd">        (after input rescaling).</span>
 <span class="sd">        If that is not the case, consider `predict_with_blocking`.</span>
 
 <span class="sd">    Args:</span>
@@ -2747,6 +3626,11 @@ If that is not the case, consider <code>predict_with_blocking</code>.</p>
 <span class="sd">        skip_preprocessing: if `True`, skip all preprocessing steps (except for any preceding prediction pipeline).</span>
 <span class="sd">        skip_postprocessing: if `True`, skip all postprocessing steps (except for any preceding prediction pipeline).</span>
 <span class="sd">        skip_output_cropping: if `True`, skip cropping any output halos from the model output.</span>
+<span class="sd">            Outputs that are not cropped are not rescaled either.</span>
+<span class="sd">        skip_input_rescaling: if `True`, skip rescaling the inputs to the model's</span>
+<span class="sd">            physical pixel sizes (see `apply_input_rescaling`).</span>
+<span class="sd">        skip_output_rescaling: if `True`, skip rescaling the outputs to the</span>
+<span class="sd">            original physical pixel sizes (see `apply_output_rescaling`).</span>
 <span class="sd">    """</span>
     <span class="n">sample</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">pp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_preceding_prediction_pipelines_for_sample</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
@@ -2758,11 +3642,17 @@ If that is not the case, consider <code>predict_with_blocking</code>.</p>
             <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_without_blocking_impl</span><span class="p">(</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_predict_with_rescaling</span><span class="p">(</span>
         <span class="n">sample</span><span class="p">,</span>
-        <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
-        <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
-        <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+        <span class="n">partial</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_predict_without_blocking_impl</span><span class="p">,</span>
+            <span class="n">skip_input_padding</span><span class="o">=</span><span class="n">skip_input_padding</span><span class="p">,</span>
+            <span class="n">skip_preprocessing</span><span class="o">=</span><span class="n">skip_preprocessing</span><span class="p">,</span>
+            <span class="n">skip_postprocessing</span><span class="o">=</span><span class="n">skip_postprocessing</span><span class="p">,</span>
+            <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">skip_input_rescaling</span><span class="o">=</span><span class="n">skip_input_rescaling</span><span class="p">,</span>
+        <span class="n">skip_output_rescaling</span><span class="o">=</span><span class="n">skip_output_rescaling</span><span class="p">,</span>
         <span class="n">skip_output_cropping</span><span class="o">=</span><span class="n">skip_output_cropping</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -2788,14 +3678,14 @@ If that is not the case, consider <code>predict_with_blocking</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/remote_backends/gradio/client.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unload</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unload</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_client</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
             <span class="s2">"Closing GradioPredictionPipeline client connection to server </span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span>
