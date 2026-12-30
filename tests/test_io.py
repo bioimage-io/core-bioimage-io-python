@@ -405,7 +405,7 @@ def test_load_zarr_from_group(
 def test_split_internal_path_on_any_os(
     path: str, expected_source: str, expected_internal_path: str | None
 ):
-    from bioimageio.core.io import _get_file_source_extension_and_internal_path
+    from bioimageio.core.io import _get_file_source_extension_and_internal_path  # pyright: ignore[reportPrivateUsage]
 
     source, _, internal_path = _get_file_source_extension_and_internal_path(Path(path))
     assert source == Path(expected_source)
