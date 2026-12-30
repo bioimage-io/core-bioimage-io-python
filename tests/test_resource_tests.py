@@ -240,6 +240,48 @@ def test_mismatched_elements_tolerance_boundaries(
     assert ("all elements agree" in message) == (ppm == 0)
 
 
+@pytest.mark.parametrize(
+    "dtype, differing_value, reference_value",
+    [
+        ("int32", 2**24 + 1, 2**24),
+        ("uint32", 2**32 - 2, 2**32 - 1),
+        ("int64", -(2**63) + 1, -(2**63)),
+        ("uint64", 2**64 - 2, 2**64 - 1),
+        ("bool", False, True),
+    ],
+)
+def test_mismatched_elements_exact_discrete(
+    dtype: str, differing_value: int | bool, reference_value: int | bool
+):
+    expected = Tensor(np.asarray([reference_value, 0], dtype=dtype), dims=["x"])
+    actual = Tensor(np.asarray([differing_value, 0], dtype=dtype), dims=["x"])
+    mismatched, message, error = evaluate_mismatched_elements(
+        actual, expected, rtol=0, atol=0, mismatched_tol=500_000, name="output"
+    )
+    assert error is None
+    assert mismatched == 500_000
+    assert "1 of 2 elements (50.0%) disagree" in message
+    assert "tolerance: 50.0%" in message
+
+    mismatched, message, error = evaluate_mismatched_elements(
+        expected, expected, rtol=0, atol=0, mismatched_tol=0, name="output"
+    )
+    assert error is None
+    assert mismatched == 0
+    assert "all elements agree" in message
+
+
+@pytest.mark.parametrize("rtol, atol", [(0.125, 0), (0, 1)])
+def test_mismatched_elements_discrete_with_tolerance(rtol: float, atol: float):
+    actual = Tensor(np.array([9, 10], dtype=np.int32), dims=["x"])
+    expected = Tensor(np.array([8, 8], dtype=np.int32), dims=["x"])
+    mismatched, _, error = evaluate_mismatched_elements(
+        actual, expected, rtol=rtol, atol=atol, mismatched_tol=0, name="output"
+    )
+    assert error is None
+    assert mismatched == 500_000
+
+
 @pytest.mark.parametrize("nan_in_reference", [False, True])
 def test_mismatched_elements_detects_nan(nan_in_reference: bool):
     actual = Tensor(
