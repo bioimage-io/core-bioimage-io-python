@@ -34,7 +34,21 @@ class TorchscriptModelAdapter(LocalModelAdapter[torch.device, Any]):
         return get_devices(devices)
 
     def _init_model_on_device(self, device: torch.device) -> Any:
-        model = torch.jit.load(self._weight_descr.get_reader(), map_location=device)
+        reader = self._weight_descr.get_reader()
+        try:
+            model = torch.jit.load(reader, map_location=device)
+        except TypeError as e:
+            if (
+                device.type != "mps"
+                or "MPS framework doesn't support float64" not in str(e)
+            ):
+                raise
+
+            # Direct loading also moves graph constants. Loading on CPU first lets
+            # scalar constants stay on CPU when the parameters and buffers move to MPS.
+            _ = reader.seek(0)
+            model = torch.jit.load(reader, map_location="cpu").to(device)
+
         try:
             model.eval()
         except Exception as e:

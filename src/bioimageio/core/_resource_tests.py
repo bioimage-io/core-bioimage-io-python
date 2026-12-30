@@ -896,15 +896,29 @@ def evaluate_mismatched_elements(
     name: str,
 ) -> tuple[float, str, str | None]:
     try:
-        expected_np = expected.data.to_numpy().astype(np.float32)
+        expected_np = expected.data.to_numpy()
         dims = expected.dims
         del expected
-        actual_np: NDArray[Any] = actual.data.to_numpy().astype(np.float32)
+        actual_np: NDArray[Any] = actual.data.to_numpy()
         del actual
 
+        # Preserve exact discrete comparisons: adjacent large integers can
+        # become identical when converted to float32.
+        if (
+            rtol == atol == 0
+            and actual_np.dtype == expected_np.dtype
+            and expected_np.dtype.kind in "biu"
+        ):
+            mismatched = np.not_equal(actual_np, expected_np)
+        else:
+            mismatched = None
+
+        expected_np = expected_np.astype(np.float32)
+        actual_np = actual_np.astype(np.float32)
         rtol_value = rtol * abs(expected_np)
         abs_diff = abs(actual_np - expected_np)
-        mismatched = ~np.isclose(actual_np, expected_np, rtol=rtol, atol=atol)
+        if mismatched is None:
+            mismatched = ~np.isclose(actual_np, expected_np, rtol=rtol, atol=atol)
         mismatched_elements = mismatched.sum().item()
 
         mismatched_ppm = mismatched_elements / expected_np.size * 1e6
@@ -1125,6 +1139,7 @@ def _test_recreate_test_outputs_impl(
             devices=devices,
             weight_format=weight_format,
             dataset_for_initial_statistics=[test_input],
+            rescale="none",  # test inputs are given at the model's pixel sizes
         ) as prediction_pipeline:
             prediction_pipeline.apply_preprocessing(test_input)
             test_input_preprocessed = deepcopy(test_input)
@@ -1430,6 +1445,7 @@ def _test_parametrized_inference(
             devices=devices,
             weight_format=weight_format,
             dataset_for_initial_statistics=[test_input],
+            rescale="none",  # test inputs are given at the model's pixel sizes
         ) as prediction_pipeline:
             for n, batch_size, inputs, expected_shapes in generate_test_cases():
                 error: str | None = None

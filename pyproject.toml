@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "bioimageio.spec ==0.5.17.0",
+    "bioimageio.spec ==0.5.18.0",
     "dask[array]",
     "imagecodecs",
     "imageio>=2.10",
@@ -15,6 +15,7 @@ dependencies = [
     "pydantic-settings>=2.5,<3",
     "pydantic>=2.7.0,<3",
     "ruyaml",
+    "scikit-image>=0.19",
     "scipy",
     "tqdm",
     "typing-extensions",
@@ -40,7 +41,8 @@ Source = "https://github.com/bioimage-io/core-bioimage-io-python"
 
 [project.optional-dependencies]
 onnx = ["onnx", "onnxruntime", "onnxscript"]
-pytorch = ["torch>=1.6,<3", "torchvision>=0.21", "keras>=3.0,<4", "safetensors"]
+# Torch 2.16 removes the torch.jit APIs needed for TorchScript.
+pytorch = ["torch>=1.6,<2.16", "torchvision>=0.21", "keras>=3.0,<4", "safetensors"]
 tensorflow = ["tensorflow", "keras>=2.15,<4", "h5py"]
 partners = [
     # "biapy",          # pins core exactly
@@ -87,7 +89,7 @@ dev = [
     "stardist",
     "tensorflow",
     "timm",                                                            # for model testing
-    "torch>=1.6,<3",
+    "torch>=1.6,<2.16",                                               # keep in sync with pytorch extra
     "torchvision>=0.21",
     'bioio-ome-zarr;python_version>="3.11" and python_version<"3.14"', # TODO: wait for bioio-ome-zarr to support py3.14
     'gradio[mcp]',
@@ -112,6 +114,8 @@ docs = [
     "mkdocs-literate-nav",
     "mkdocs-material",
     "mkdocs-section-index",
+    "pyright==1.1.414",
+    "ruff>=0.17.6", # for mkdocstrings signature formatting
 ]
 
 [build-system]

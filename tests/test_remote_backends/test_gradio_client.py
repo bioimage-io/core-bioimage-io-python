@@ -71,7 +71,16 @@ def test_adapter_retries(
     remote.submit.return_value.result.side_effect = outcomes
     validate = Mock()
     monkeypatch.setattr(ValidationSummary, "model_validate_json", validate)
-    result = getattr(adapter, method)()
+    final = outcomes[-1]
+    if final is True:
+        result = getattr(adapter, method)()
+    else:
+        # the error of the final attempt (with model upload) is raised, not swallowed
+        with pytest.raises(
+            RuntimeError, match="offline" if isinstance(final, Exception) else "empty"
+        ):
+            _ = getattr(adapter, method)()
+
     assert [call.kwargs["model"] for call in remote.submit.call_args_list] == (
         [""] if len(outcomes) == 1 else ["", "package"]
     )
@@ -79,11 +88,10 @@ def test_adapter_retries(
         assert call.kwargs["api_name"] == f"/{method}_model"
         assert call.kwargs["sha256"] == "digest"
     if method == "test":
-        if outcomes[-1] is True:
-            assert result is validate.return_value
+        if final is True:
+            assert result is validate.return_value  # pyright: ignore[reportPossiblyUnboundVariable]
             validate.assert_called_once_with(True)
         else:
-            assert result is None
             validate.assert_not_called()
 
 

@@ -75,6 +75,39 @@ def test_device_management_torchscript(any_torchscript_model: Path, device: str)
     _test_device_management(any_torchscript_model, "torchscript", device=device)
 
 
+def test_torchscript_mps_with_float64_constant(tiny_conv_model: str, tmp_path: Path):
+    _ = pytest.importorskip("torch")
+    import torch
+
+    from bioimageio.core import load_description
+    from bioimageio.core._resource_tests import test_model
+    from bioimageio.spec.model.v0_5 import (
+        TorchscriptWeightsDescr,
+        Version,
+        WeightsDescr,
+    )
+
+    if not torch.backends.mps.is_available():
+        pytest.skip("Need at least one MPS device for this test")
+
+    def affine(x: torch.Tensor) -> torch.Tensor:
+        return x * 2.0 + 1.0
+
+    # Tracing embeds the Python floats as float64 scalar tensors in the graph.
+    weights = tmp_path / "weights.pt"
+    torch.jit.save(torch.jit.trace(affine, torch.ones((1, 1, 8, 8))), str(weights))
+    model = load_description(tiny_conv_model)
+    assert isinstance(model, ModelDescr)
+    model.weights = WeightsDescr(
+        torchscript=TorchscriptWeightsDescr(
+            source=weights, pytorch_version=Version(torch.__version__.split("+")[0])
+        )
+    )
+
+    summary = test_model(model, weight_format="torchscript", devices=["mps"])
+    assert summary.status == "passed", summary.display()
+
+
 @pytest.mark.parametrize("device", ["cpu", "cuda", "mps"])
 def test_device_management_onnx(any_onnx_model: Path, device: str):
     _test_device_management(any_onnx_model, "onnx", device=device)

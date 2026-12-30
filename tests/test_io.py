@@ -2,7 +2,7 @@ import json
 import sys
 from importlib.util import find_spec
 from inspect import signature
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Literal, cast
 
 import numpy as np
@@ -392,3 +392,27 @@ def test_load_zarr_from_group(
     tensor = load_tensor(source, io_lib=io_lib)
     assert tensor.dims == ("channel", "z", "y", "x")
     np.testing.assert_array_equal(tensor.to_numpy(), expected)
+
+
+@pytest.mark.parametrize(
+    ("path", "expected_source", "expected_internal_path"),
+    [
+        ("folder/image.tif", "folder/image.tif", None),
+        ("folder/data.h5/group/image", "folder/data.h5", "group/image"),
+        ("folder/data.zarr/0", "folder/data.zarr", "0"),
+    ],
+)
+def test_split_internal_path_on_any_os(
+    path: str, expected_source: str, expected_internal_path: str | None
+):
+    from bioimageio.core.io import _get_file_source_extension_and_internal_path  # pyright: ignore[reportPrivateUsage]
+
+    source, _, internal_path = _get_file_source_extension_and_internal_path(Path(path))
+    assert source == Path(expected_source)
+    if expected_internal_path is None:
+        assert internal_path is None
+    else:
+        # a concrete `PosixPath` cannot be instantiated on Windows and
+        # a `WindowsPath` would turn the zarr/hdf5 key into 'group\\image'
+        assert type(internal_path) is PurePosixPath
+        assert str(internal_path) == expected_internal_path

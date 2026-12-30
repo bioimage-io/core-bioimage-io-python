@@ -4,7 +4,7 @@ import atexit
 import itertools
 from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence, Sized
 from pathlib import Path
-from typing import overload
+from typing import TypedDict, overload
 
 import dask.array as da
 from loguru import logger
@@ -17,7 +17,7 @@ from bioimageio.spec.model import v0_4, v0_5
 from ._prediction_pipeline import PredictionPipeline, create_prediction_pipeline
 from ._utils.type_hints import cast_and_assert
 from .axis import AxisId
-from .common import BlocksizeParameter, MemberId, PerMember
+from .common import BlocksizeParameter, MemberId, PerMember, RescaleMode
 from .digest_spec import TensorSource, create_sample_for_model, get_member_id
 from .io import save_sample
 from .sample import Sample
@@ -39,6 +39,9 @@ def predict(
     devices: Sequence[str] | None = None,
     cache_path_after_preprocessing: Path | str | None = None,
     cache_path_before_postprocessing: Path | str | None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Sample: ...
 
 
@@ -57,6 +60,9 @@ def predict(
     devices: Sequence[str] | None = None,
     cache_path_after_preprocessing: Path | str | None = None,
     cache_path_before_postprocessing: Path | str | None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> PerMember[Path]: ...
 
 
@@ -75,6 +81,9 @@ def predict(
     devices: Sequence[str] | None = None,
     cache_path_after_preprocessing: Path | str | None = None,
     cache_path_before_postprocessing: Path | str | None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Sample | PerMember[Path]: ...
 
 
@@ -92,6 +101,9 @@ def predict(
     devices: Sequence[str] | None = None,
     cache_path_after_preprocessing: Path | str | None = None,
     cache_path_before_postprocessing: Path | str | None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Sample | PerMember[Path]:
     """Run prediction for a single set of input(s) with a bioimage.io model
 
@@ -110,6 +122,8 @@ def predict(
         input_block_shape: (optional) Tile the input sample tensors into blocks.
             Note: Use **blocksize_parameter** for a parameterized block shape to
                 run prediction independent of the exact block shape.
+            Note: The block shape refers to the inputs as given to the model,
+                i.e. after rescaling (see **rescale**).
         output_path: A path (pattern) to save the output to.
             Must contain:
             - `{output_id}` (or `{member_id}`) if the model has multiple output tensors
@@ -125,6 +139,20 @@ def predict(
             Must have a '.zarr' suffix.
             Must include `{member_id}`.
             If the model has no postprocessing this will be ignored.
+        rescale: (optional) Rescaling mode, see `RescaleMode`
+            (default: "auto" or the default of a given prediction pipeline).
+            Inputs are rescaled to the physical pixel sizes of the **model**
+            (`scale` and `unit` of space and time axes) if the input tensors specify
+            their physical pixel sizes (`Tensor.set_physical_scale` and
+            `Tensor.set_physical_scale_unit`, e.g. read from the input image files).
+            Outputs are rescaled to the original pixel sizes of the inputs.
+        rescale_tolerance: (optional) Relative tolerance of physical pixel size
+            mismatches that are not rescaled
+            (default: 0.05 or the default of a given prediction pipeline).
+        rescale_order: (optional) Spline interpolation order (0-5) to rescale data
+            that is not nominal/ordinal (default: 2 or the default of a given
+            prediction pipeline).
+            Nominal/ordinal data is rescaled by nearest neighbor interpolation.
 
     Returns:
         The eager (numpy-based) output sample if **model** was not given as a prediction pipeline and **output_path** was None.
@@ -178,6 +206,7 @@ def predict(
             keep_updating_initial_dataset_statistics=False,
             dataset_for_initial_statistics=[inputs],
             devices=devices,
+            **_get_rescale_kwargs(rescale, rescale_tolerance, rescale_order),
         )
         pp.load()
         unload_pp = True
@@ -208,6 +237,9 @@ def predict(
                 for k, v in sample.members.items()
             }
 
+        rescaling = pp.apply_input_rescaling(
+            sample, mode=rescale, tolerance=rescale_tolerance, order=rescale_order
+        )
         pp.apply_input_padding(sample)
         pp.apply_preprocessing(sample)
         if cache_path_after_preprocessing is not None:
@@ -252,6 +284,8 @@ def predict(
                 skip_preprocessing=True,
                 skip_postprocessing=True,
                 skip_output_cropping=True,
+                skip_input_rescaling=True,
+                skip_output_rescaling=True,
             )
         elif blocksize_parameter is not None:
             output = pp.predict_with_blocking(
@@ -261,6 +295,8 @@ def predict(
                 skip_preprocessing=True,
                 skip_postprocessing=True,
                 skip_output_cropping=True,
+                skip_input_rescaling=True,
+                skip_output_rescaling=True,
             )
         else:
             output = pp.predict_without_blocking(
@@ -269,6 +305,8 @@ def predict(
                 skip_preprocessing=True,
                 skip_postprocessing=True,
                 skip_output_cropping=True,
+                skip_input_rescaling=True,
+                skip_output_rescaling=True,
             )
 
         if cache_path_before_postprocessing is not None:
@@ -299,6 +337,7 @@ def predict(
 
         pp.apply_postprocessing(output)
         pp.apply_output_cropping(output)
+        pp.apply_output_rescaling(output, rescaling)
 
         if output_path:
             return save_sample(output_path, output)
@@ -324,6 +363,9 @@ def predict_many(
     | Mapping[tuple[MemberId, AxisId], v0_5.ParameterizedSize_N]
     | None = None,
     output_path: Path | str,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Iterator[PerMember[Path]]: ...
 
 
@@ -340,6 +382,9 @@ def predict_many(
     | Mapping[tuple[MemberId, AxisId], v0_5.ParameterizedSize_N]
     | None = None,
     output_path: None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Iterator[Sample]: ...
 
 
@@ -355,6 +400,9 @@ def predict_many(
     | Mapping[tuple[MemberId, AxisId], v0_5.ParameterizedSize_N]
     | None = None,
     output_path: Path | str | None = None,
+    rescale: RescaleMode | None = None,
+    rescale_tolerance: float | None = None,
+    rescale_order: int | None = None,
 ) -> Iterator[Sample] | Iterator[PerMember[Path]]:
     """Run prediction for a multiple sets of inputs with a bioimage.io model
 
@@ -371,6 +419,11 @@ def predict_many(
             Must contain:
             - `{sample_id}` to differentiate predicted samples
             - `{output_id}` (or `{member_id}`) if the model has multiple outputs
+        rescale: (optional) Rescaling mode, see `predict`.
+        rescale_tolerance: (optional) Relative tolerance of physical pixel size
+            mismatches that are not rescaled, see `predict`.
+        rescale_order: (optional) Spline interpolation order (0-5) to rescale data
+            that is not nominal/ordinal, see `predict`.
 
     Returns:
         An iterator of the mapping of output tensor id to output file path if **output_path** was given.
@@ -396,6 +449,7 @@ def predict_many(
             model,
             keep_updating_initial_dataset_statistics=False,
             dataset_for_initial_statistics=inputs,
+            **_get_rescale_kwargs(rescale, rescale_tolerance, rescale_order),
         )
 
     if isinstance(sample_id, str):
@@ -421,6 +475,9 @@ def predict_many(
             sample_id=s_id.format(i=i),
             blocksize_parameter=blocksize_parameter,
             output_path=output_path,
+            rescale=rescale,
+            rescale_tolerance=rescale_tolerance,
+            rescale_order=rescale_order,
         )
         if output_path is None:
             assert isinstance(output, Sample)
@@ -428,3 +485,26 @@ def predict_many(
         else:
             assert isinstance(output, Mapping)
             yield output
+
+
+class _RescaleKwargs(TypedDict, total=False):
+    rescale: RescaleMode
+    rescale_tolerance: float
+    rescale_order: int
+
+
+def _get_rescale_kwargs(
+    rescale: RescaleMode | None,
+    rescale_tolerance: float | None,
+    rescale_order: int | None,
+) -> _RescaleKwargs:
+    """keyword arguments for `create_prediction_pipeline` that are not `None`"""
+    ret: _RescaleKwargs = {}
+    if rescale is not None:
+        ret["rescale"] = rescale
+    if rescale_tolerance is not None:
+        ret["rescale_tolerance"] = rescale_tolerance
+    if rescale_order is not None:
+        ret["rescale_order"] = rescale_order
+
+    return ret
