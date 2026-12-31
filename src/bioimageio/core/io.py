@@ -99,6 +99,12 @@ IO_Lib: TypeAlias = Literal[
     "bioio", "imageio", "clearscale", "numpy", "tifffile", "h5py"
 ]
 
+IMAGEJ_DTYPES = ("uint8", "int16", "uint16", "float32")
+"""Data types supported by `tifffile.imwrite(..., kind="imagej")`."""
+
+TIFF_SOFTWARE = "bioimageio.core"
+"""Value of the 'Software' tag in tiff files written with tifffile."""
+
 
 def load_tensor(
     source: FileDescr | PermissiveFileSource | ZipPath,
@@ -551,7 +557,17 @@ def _load_tensor_tifffile(source: FileDescr | PermissiveFileSource) -> Tensor:
                 unit_tag = page.tags.get("ResolutionUnit")
                 unit = unit_tag.value if unit_tag else None
 
-            ij_metadata = ImageJMetadata(**(tif.imagej_metadata or {}))
+            raw_ij_metadata = tif.imagej_metadata
+            if (
+                raw_ij_metadata is None
+                and tif.shaped_metadata
+                and page is not None
+                and page.software == TIFF_SOFTWARE
+            ):
+                # written by `_save_tensor_tifffile` for a data type that is not supported by ImageJ
+                raw_ij_metadata = tif.shaped_metadata[0]
+
+            ij_metadata = ImageJMetadata(**(raw_ij_metadata or {}))
             ome_metadata = None
             if (
                 suffixes[-2:] in ([".ome", ".tif"], [".ome", ".tiff"])
@@ -1231,6 +1247,8 @@ def _save_tensor_tifffile(
 
     folder.mkdir(exist_ok=True, parents=True)
 
+    extra_metadata: dict[str, str] = {}
+    photometric = None
     if extensions is not None and extensions[-2:] in (
         [".ome", ".tif"],
         [".ome", ".tiff"],
@@ -1293,7 +1311,19 @@ def _save_tensor_tifffile(
             finterval=t_scale,
             fps=None if not isinstance(t_scale, (int, float)) else 1 / t_scale,
         )
-        kind = "imagej"
+        if tensor.dtype in IMAGEJ_DTYPES:
+            kind = "imagej"
+        else:
+            # tifffile's own format keeps the axes for any data type;
+            # drop singletons, because other readers return the stored shape
+            kind = "shaped"
+            axes = [
+                a for a, n in zip("TZCYX", tensor.shape_tuple) if n != 1 or a in "YX"
+            ]
+            tensor = tensor.transpose(axes)
+            extra_metadata["axes"] = "".join(axes)
+            # do not interprete 3 or 4 channels/slices as RGB(A)
+            photometric = "minisblack"
 
     if isinstance(path, ZipPath):
         ctxt = path.open("wb")
@@ -1306,11 +1336,12 @@ def _save_tensor_tifffile(
             f,
             tensor.to_numpy(),
             kind=kind,
-            software="bioimageio.core",
+            software=TIFF_SOFTWARE,
             resolution=resolution,
+            photometric=photometric,
             metadata={
-                k: v
-                for k, v in metadata.model_dump(mode="json", exclude_none=True).items()
+                **metadata.model_dump(mode="json", exclude_none=True),
+                **extra_metadata,
             },
             resolutionunit=resolution_unit,
         )
