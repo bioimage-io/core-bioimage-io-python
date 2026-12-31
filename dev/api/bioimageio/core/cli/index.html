@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
     
     
       
@@ -61,7 +61,7 @@
     
       <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -457,6 +457,8 @@
       
         
           
+        
+      
         
       
         
@@ -1163,6 +1165,34 @@
     
   
     bioimageio.core.remote_backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rescaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bioimageio.core.rescaling
   
 
     
@@ -2513,22 +2543,22 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">973</span>
-<span class="normal">974</span>
-<span class="normal">975</span>
-<span class="normal">976</span>
-<span class="normal">977</span>
-<span class="normal">978</span>
-<span class="normal">979</span>
-<span class="normal">980</span>
-<span class="normal">981</span>
-<span class="normal">982</span>
-<span class="normal">983</span>
-<span class="normal">984</span>
-<span class="normal">985</span>
-<span class="normal">986</span>
-<span class="normal">987</span>
-<span class="normal">988</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1039</span>
+<span class="normal">1040</span>
+<span class="normal">1041</span>
+<span class="normal">1042</span>
+<span class="normal">1043</span>
+<span class="normal">1044</span>
+<span class="normal">1045</span>
+<span class="normal">1046</span>
+<span class="normal">1047</span>
+<span class="normal">1048</span>
+<span class="normal">1049</span>
+<span class="normal">1050</span>
+<span class="normal">1051</span>
+<span class="normal">1052</span>
+<span class="normal">1053</span>
+<span class="normal">1054</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">model_descr</span> <span class="o">=</span> <span class="n">ensure_description_is_model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">model_descr</span><span class="p">,</span> <span class="n">v0_4</span><span class="o">.</span><span class="n">ModelDescr</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
@@ -2567,8 +2597,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
     <span class="n">_</span> <span class="o">=</span> <span class="n">descr</span><span class="o">.</span><span class="n">validation_summary</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -3217,12 +3247,12 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1113</span>
-<span class="normal">1114</span>
-<span class="normal">1115</span>
-<span class="normal">1116</span>
-<span class="normal">1117</span>
-<span class="normal">1118</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1179</span>
+<span class="normal">1180</span>
+<span class="normal">1181</span>
+<span class="normal">1182</span>
+<span class="normal">1183</span>
+<span class="normal">1184</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
         <span class="s2">"executing CLI command:</span><span class="se">\n</span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span>
         <span class="n">pformat</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}),</span>
@@ -3261,28 +3291,28 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1081</span>
-<span class="normal">1082</span>
-<span class="normal">1083</span>
-<span class="normal">1084</span>
-<span class="normal">1085</span>
-<span class="normal">1086</span>
-<span class="normal">1087</span>
-<span class="normal">1088</span>
-<span class="normal">1089</span>
-<span class="normal">1090</span>
-<span class="normal">1091</span>
-<span class="normal">1092</span>
-<span class="normal">1093</span>
-<span class="normal">1094</span>
-<span class="normal">1095</span>
-<span class="normal">1096</span>
-<span class="normal">1097</span>
-<span class="normal">1098</span>
-<span class="normal">1099</span>
-<span class="normal">1100</span>
-<span class="normal">1101</span>
-<span class="normal">1102</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1147</span>
+<span class="normal">1148</span>
+<span class="normal">1149</span>
+<span class="normal">1150</span>
+<span class="normal">1151</span>
+<span class="normal">1152</span>
+<span class="normal">1153</span>
+<span class="normal">1154</span>
+<span class="normal">1155</span>
+<span class="normal">1156</span>
+<span class="normal">1157</span>
+<span class="normal">1158</span>
+<span class="normal">1159</span>
+<span class="normal">1160</span>
+<span class="normal">1161</span>
+<span class="normal">1162</span>
+<span class="normal">1163</span>
+<span class="normal">1164</span>
+<span class="normal">1165</span>
+<span class="normal">1166</span>
+<span class="normal">1167</span>
+<span class="normal">1168</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">settings_customise_sources</span><span class="p">(</span>
     <span class="bp">cls</span><span class="p">,</span>
     <span class="n">settings_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">BaseSettings</span><span class="p">],</span>
@@ -3556,8 +3586,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">994</span>
-<span class="normal">995</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1060</span>
+<span class="normal">1061</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">empty_cache</span><span class="p">()</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -3994,18 +4024,18 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
-<span class="normal">273</span>
-<span class="normal">274</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">274</span>
 <span class="normal">275</span>
 <span class="normal">276</span>
 <span class="normal">277</span>
 <span class="normal">278</span>
-<span class="normal">279</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="p">,</span> <span class="n">InvalidDescr</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="p">)</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Invalid </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s2"> description."</span><span class="p">)</span>
@@ -4040,8 +4070,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
     <span class="n">_</span> <span class="o">=</span> <span class="n">descr</span><span class="o">.</span><span class="n">validation_summary</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -4292,6 +4322,39 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
             <td>
               <div class="doc-md-description">
                 <p>preview which files would be processed</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale">rescale</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rescale inputs to the physical pixel sizes of the model</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_order">rescale_order</a></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_tolerance">rescale_tolerance</a></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance of pixel size mismatches that are not rescaled,</p>
               </div>
             </td>
           </tr>
@@ -4707,6 +4770,110 @@ and what outputs would be generated.</p>
 
 
 
+<h3 id="bioimageio.core.cli.PredictBlockArtifactsCmd.rescale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></span> <span class="o">=</span> <span class="s1">'auto'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rescale inputs to the physical pixel sizes of the model
+(and outputs back to the original pixel sizes).</p>
+<ul>
+<li><code>auto</code>: Rescale if the input images and the model specify physical pixel sizes.</li>
+<li><code>only-inputs</code>: Rescale inputs, but not outputs. Fail if pixel sizes are missing.</li>
+<li><code>inputs-and-outputs</code>: Rescale inputs and outputs. Fail if pixel sizes are missing.</li>
+<li><code>none</code>: Do not rescale.</li>
+</ul>
+<p>Only space and time axes are rescaled.
+Note: Dataset statistics written to <code>--stats</code> are computed from rescaled inputs.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_order" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_order</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_order" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_order</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.Field&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/fields/#pydantic.fields.Field">Field</a></span><span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_ORDER">DEFAULT_RESCALE_ORDER</a></span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(ge)">ge</span></span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(le)">le</span></span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(alias)">alias</span></span><span class="o">=</span><span class="s2">"rescale-order"</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(validation_alias)">validation_alias</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.AliasChoices&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/aliases/#pydantic.aliases.AliasChoices">AliasChoices</a></span><span class="p">(</span>
+        <span class="s2">"rescale-order"</span><span class="p">,</span> <span class="s2">"rescale_order"</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.
+(Nominal/ordinal data, e.g. labels, is rescaled by nearest neighbor interpolation.)</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_tolerance" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_tolerance</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictBlockArtifactsCmd.rescale_tolerance" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_tolerance</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.Field&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/fields/#pydantic.fields.Field">Field</a></span><span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_TOLERANCE">DEFAULT_RESCALE_TOLERANCE</a></span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(ge)">ge</span></span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(alias)">alias</span></span><span class="o">=</span><span class="s2">"rescale-tolerance"</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(validation_alias)">validation_alias</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.AliasChoices&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/aliases/#pydantic.aliases.AliasChoices">AliasChoices</a></span><span class="p">(</span>
+        <span class="s2">"rescale-tolerance"</span><span class="p">,</span> <span class="s2">"rescale_tolerance"</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Relative tolerance of pixel size mismatches that are not rescaled,
+e.g. 0.05 to not rescale pixel sizes within 5% of the model's pixel sizes.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="bioimageio.core.cli.PredictBlockArtifactsCmd.server" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">server</span>
 
@@ -4865,26 +5032,26 @@ and the model requires statistical dataset measures)</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">924</span>
-<span class="normal">925</span>
-<span class="normal">926</span>
-<span class="normal">927</span>
-<span class="normal">928</span>
-<span class="normal">929</span>
-<span class="normal">930</span>
-<span class="normal">931</span>
-<span class="normal">932</span>
-<span class="normal">933</span>
-<span class="normal">934</span>
-<span class="normal">935</span>
-<span class="normal">936</span>
-<span class="normal">937</span>
-<span class="normal">938</span>
-<span class="normal">939</span>
-<span class="normal">940</span>
-<span class="normal">941</span>
-<span class="normal">942</span>
-<span class="normal">943</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 990</span>
+<span class="normal"> 991</span>
+<span class="normal"> 992</span>
+<span class="normal"> 993</span>
+<span class="normal"> 994</span>
+<span class="normal"> 995</span>
+<span class="normal"> 996</span>
+<span class="normal"> 997</span>
+<span class="normal"> 998</span>
+<span class="normal"> 999</span>
+<span class="normal">1000</span>
+<span class="normal">1001</span>
+<span class="normal">1002</span>
+<span class="normal">1003</span>
+<span class="normal">1004</span>
+<span class="normal">1005</span>
+<span class="normal">1006</span>
+<span class="normal">1007</span>
+<span class="normal">1008</span>
+<span class="normal">1009</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">for</span> <span class="p">(</span><span class="n">out_sample</span><span class="p">,</span> <span class="n">out_path</span><span class="p">),</span> <span class="p">(</span><span class="n">out_sample_blockwise</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_yield_predictions</span><span class="p">(</span><span class="kc">False</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yield_predictions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blockwise</span><span class="p">)</span>
     <span class="p">):</span>
@@ -5159,6 +5326,39 @@ and the model requires statistical dataset measures)</p>
             <td>
               <div class="doc-md-description">
                 <p>preview which files would be processed</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictCmd.rescale">rescale</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" href="../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rescale inputs to the physical pixel sizes of the model</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictCmd.rescale_order">rescale_order</a></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" href="#bioimageio.core.cli.PredictCmd.rescale_tolerance">rescale_tolerance</a></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance of pixel size mismatches that are not rescaled,</p>
               </div>
             </td>
           </tr>
@@ -5574,6 +5774,110 @@ and what outputs would be generated.</p>
 
 
 
+<h3 id="bioimageio.core.cli.PredictCmd.rescale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictCmd.rescale" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="../common/#bioimageio.core.common.RescaleMode">RescaleMode</a></span> <span class="o">=</span> <span class="s1">'auto'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rescale inputs to the physical pixel sizes of the model
+(and outputs back to the original pixel sizes).</p>
+<ul>
+<li><code>auto</code>: Rescale if the input images and the model specify physical pixel sizes.</li>
+<li><code>only-inputs</code>: Rescale inputs, but not outputs. Fail if pixel sizes are missing.</li>
+<li><code>inputs-and-outputs</code>: Rescale inputs and outputs. Fail if pixel sizes are missing.</li>
+<li><code>none</code>: Do not rescale.</li>
+</ul>
+<p>Only space and time axes are rescaled.
+Note: Dataset statistics written to <code>--stats</code> are computed from rescaled inputs.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.cli.PredictCmd.rescale_order" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_order</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictCmd.rescale_order" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_order</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.Field&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/fields/#pydantic.fields.Field">Field</a></span><span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_ORDER">DEFAULT_RESCALE_ORDER</a></span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(ge)">ge</span></span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(le)">le</span></span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(alias)">alias</span></span><span class="o">=</span><span class="s2">"rescale-order"</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(validation_alias)">validation_alias</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.AliasChoices&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/aliases/#pydantic.aliases.AliasChoices">AliasChoices</a></span><span class="p">(</span>
+        <span class="s2">"rescale-order"</span><span class="p">,</span> <span class="s2">"rescale_order"</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Spline interpolation order (0-5) to rescale data that is not nominal/ordinal.
+(Nominal/ordinal data, e.g. labels, is rescaled by nearest neighbor interpolation.)</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="bioimageio.core.cli.PredictCmd.rescale_tolerance" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rescale_tolerance</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#bioimageio.core.cli.PredictCmd.rescale_tolerance" class="headerlink" title="Anchor link to this section for reference">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">rescale_tolerance</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.Field&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/fields/#pydantic.fields.Field">Field</a></span><span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" href="../rescaling/#bioimageio.core.rescaling.DEFAULT_RESCALE_TOLERANCE">DEFAULT_RESCALE_TOLERANCE</a></span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(ge)">ge</span></span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(alias)">alias</span></span><span class="o">=</span><span class="s2">"rescale-tolerance"</span><span class="p">,</span>
+    <span class="n"><span title="pydantic.Field(validation_alias)">validation_alias</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.AliasChoices&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/aliases/#pydantic.aliases.AliasChoices">AliasChoices</a></span><span class="p">(</span>
+        <span class="s2">"rescale-tolerance"</span><span class="p">,</span> <span class="s2">"rescale_tolerance"</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Relative tolerance of pixel size mismatches that are not rescaled,
+e.g. 0.05 to not rescale pixel sizes within 5% of the model's pixel sizes.</p>
+
+          
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="bioimageio.core.cli.PredictCmd.server" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">server</span>
 
@@ -5732,17 +6036,17 @@ and the model requires statistical dataset measures)</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">666</span>
-<span class="normal">667</span>
-<span class="normal">668</span>
-<span class="normal">669</span>
-<span class="normal">670</span>
-<span class="normal">671</span>
-<span class="normal">672</span>
-<span class="normal">673</span>
-<span class="normal">674</span>
-<span class="normal">675</span>
-<span class="normal">676</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">704</span>
+<span class="normal">705</span>
+<span class="normal">706</span>
+<span class="normal">707</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span>
+<span class="normal">713</span>
+<span class="normal">714</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">out_sample</span><span class="p">,</span> <span class="n">out_path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yield_predictions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blockwise</span><span class="p">):</span>
             <span class="n">_</span> <span class="o">=</span> <span class="n">save_sample</span><span class="p">(</span><span class="n">out_path</span><span class="p">,</span> <span class="n">out_sample</span><span class="p">)</span>
@@ -6005,22 +6309,22 @@ and the model requires statistical dataset measures)</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1012</span>
-<span class="normal">1013</span>
-<span class="normal">1014</span>
-<span class="normal">1015</span>
-<span class="normal">1016</span>
-<span class="normal">1017</span>
-<span class="normal">1018</span>
-<span class="normal">1019</span>
-<span class="normal">1020</span>
-<span class="normal">1021</span>
-<span class="normal">1022</span>
-<span class="normal">1023</span>
-<span class="normal">1024</span>
-<span class="normal">1025</span>
-<span class="normal">1026</span>
-<span class="normal">1027</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1078</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span>
+<span class="normal">1082</span>
+<span class="normal">1083</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span>
+<span class="normal">1092</span>
+<span class="normal">1093</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"gradio"</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">.remote_backends.gradio.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">main</span>
@@ -6697,19 +7001,19 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
-<span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">244</span>
 <span class="normal">245</span>
 <span class="normal">246</span>
 <span class="normal">247</span>
 <span class="normal">248</span>
 <span class="normal">249</span>
-<span class="normal">250</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span>
         <span class="n">test</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="p">,</span>
@@ -6745,8 +7049,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
     <span class="n">_</span> <span class="o">=</span> <span class="n">descr</span><span class="o">.</span><span class="n">validation_summary</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -7265,13 +7569,7 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">344</span>
-<span class="normal">345</span>
-<span class="normal">346</span>
-<span class="normal">347</span>
-<span class="normal">348</span>
-<span class="normal">349</span>
-<span class="normal">350</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">350</span>
 <span class="normal">351</span>
 <span class="normal">352</span>
 <span class="normal">353</span>
@@ -7324,7 +7622,13 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 <span class="normal">400</span>
 <span class="normal">401</span>
 <span class="normal">402</span>
-<span class="normal">403</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">original_yaml</span> <span class="o">=</span> <span class="n">open_bioimageio_yaml</span><span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sha256</span>
     <span class="p">)</span><span class="o">.</span><span class="n">unparsed_content</span>
@@ -7918,13 +8222,7 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">344</span>
-<span class="normal">345</span>
-<span class="normal">346</span>
-<span class="normal">347</span>
-<span class="normal">348</span>
-<span class="normal">349</span>
-<span class="normal">350</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">350</span>
 <span class="normal">351</span>
 <span class="normal">352</span>
 <span class="normal">353</span>
@@ -7977,7 +8275,13 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 <span class="normal">400</span>
 <span class="normal">401</span>
 <span class="normal">402</span>
-<span class="normal">403</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">original_yaml</span> <span class="o">=</span> <span class="n">open_bioimageio_yaml</span><span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sha256</span>
     <span class="p">)</span><span class="o">.</span><span class="n">unparsed_content</span>
@@ -8526,13 +8830,7 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">344</span>
-<span class="normal">345</span>
-<span class="normal">346</span>
-<span class="normal">347</span>
-<span class="normal">348</span>
-<span class="normal">349</span>
-<span class="normal">350</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">350</span>
 <span class="normal">351</span>
 <span class="normal">352</span>
 <span class="normal">353</span>
@@ -8585,7 +8883,13 @@ or a bioimage.io resource identifier, e.g. 'affable-shark'</p>
 <span class="normal">400</span>
 <span class="normal">401</span>
 <span class="normal">402</span>
-<span class="normal">403</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">original_yaml</span> <span class="o">=</span> <span class="n">open_bioimageio_yaml</span><span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sha256</span>
     <span class="p">)</span><span class="o">.</span><span class="n">unparsed_content</span>
@@ -9041,13 +9345,13 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">181</span>
-<span class="normal">182</span>
-<span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cli_cmd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">descr</span><span class="p">)</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span>
         <span class="mi">0</span>
@@ -9077,8 +9381,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
     <span class="n">_</span> <span class="o">=</span> <span class="n">descr</span><span class="o">.</span><span class="n">validation_summary</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -9606,8 +9910,8 @@ Choose/add <code>"display"</code> to render the validation summary to the termin
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/core/cli.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">127</span>
-<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">descr</span><span class="p">:</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">):</span>
     <span class="n">_</span> <span class="o">=</span> <span class="n">descr</span><span class="o">.</span><span class="n">validation_summary</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
