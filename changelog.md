@@ -1,3 +1,9 @@
+### 0.13.1
+
+- Load, test, and package `pytorch_export` weights saved as `.pt2` archives. Use `add-weights` to export a PyTorch state dict to `.pt2`.
+- Support PyTorch 2.16 for state dict and PyTorch Export weights. Use an earlier PyTorch version for TorchScript.
+- Bump spec to 0.5.19.0.
+
 ### 0.13.0
 
 - rescale inputs to the physical pixel sizes of a model (`scale` and `unit` of its space and time axes)

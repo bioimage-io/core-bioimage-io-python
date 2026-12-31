@@ -10,7 +10,9 @@ from numpy.typing import NDArray
 
 from bioimageio.core import Tensor
 from bioimageio.core._resource_tests import evaluate_mismatched_elements
+from bioimageio.core.common import SupportedWeightsFormat
 from bioimageio.spec import InvalidDescr, ValidationContext
+from tests.conftest import torchscript_available
 from tests.utils import model_sha256
 
 
@@ -42,12 +44,26 @@ def test_error_for_wrong_shape2(stardist_wrong_shape2: str):
 
 
 def test_test_model(any_model: str):
+    from bioimageio.core import load_model
     from bioimageio.core._resource_tests import test_model
+    from bioimageio.core.backends import DEFAULT_WEIGHT_FORMAT_PRIORITY_ORDER
 
+    model = load_model(any_model, sha256=model_sha256(any_model))
     with ValidationContext(raise_errors=True):
-        summary = test_model(any_model, sha256=model_sha256(any_model))
-
-    assert summary.status == "passed", summary.display()
+        if model.weights.torchscript is None or torchscript_available:
+            summary = test_model(model)
+            assert summary.status == "passed", summary.display()
+        else:
+            formats: list[SupportedWeightsFormat] = [
+                wf
+                for wf in DEFAULT_WEIGHT_FORMAT_PRIORITY_ORDER
+                if wf != "torchscript" and wf in model.weights.available_formats
+            ]
+            if not formats:
+                pytest.skip("Model inference requires PyTorch with TorchScript")
+            for weight_format in formats:
+                summary = test_model(model, weight_format=weight_format)
+                assert summary.status == "passed", summary.display()
 
 
 @pytest.mark.parametrize(("halo", "max_objects"), [(0, 3), (1, 3), (0, 2)])
@@ -60,16 +76,22 @@ def test_data_dependent_output(tmp_path: Path, halo: int, max_objects: int):
     _ = pytest.importorskip("torch")
     import torch
 
-    def select_positive_rows(image: torch.Tensor) -> torch.Tensor:
-        return image[image[:, 0] > 0]
+    class SelectPositiveRows(torch.nn.Module):
+        def forward(self, image: torch.Tensor) -> torch.Tensor:
+            return image[image[:, 0] > 0]
 
     data = np.arange(1, 33, dtype=np.float32).reshape(4, 8)
     data[::2] *= -1
     # The smallest parameterized test crop starts here, so it selects an extra row.
     data[0, 2] *= -1
     expected = data[1::2]
-    weights = tmp_path / "model.pt"
-    torch.jit.script(select_positive_rows).save(str(weights), {})
+    weights = tmp_path / "model.pt2"
+    program = torch.export.export(
+        SelectPositiveRows().eval(),
+        (torch.from_numpy(data),),
+        dynamic_shapes=({1: 2 * torch.export.Dim("width", min=2)},),
+    )
+    torch.export.save(program, weights)
     np.save(tmp_path / "input.npy", data)
     np.save(tmp_path / "output.npy", expected)
 
@@ -109,7 +131,7 @@ def test_data_dependent_output(tmp_path: Path, halo: int, max_objects: int):
             )
         ],
         weights=v0_5.WeightsDescr(
-            torchscript=v0_5.TorchscriptWeightsDescr(
+            pytorch_export=v0_5.PytorchExportWeightsDescr(
                 source=weights,
                 pytorch_version=v0_5.Version(torch.__version__.split("+")[0]),
             )
@@ -196,7 +218,7 @@ def test_failed_reproducibility(tiny_conv_model_with_onnx: str, tmp_path: Path):
         if detail.status == "failed"
         and detail.name.startswith("Reproduce test outputs")
         and any("disagree with expected values" in error.msg for error in detail.errors)
-    } == {"onnx", "pytorch_state_dict", "torchscript"}
+    } == {"onnx", "pytorch_state_dict"}
 
 
 def test_reproducibility_rejects_nan_output():

@@ -25,11 +25,6 @@ def test_predict_2d_network_on_volume(
     monkeypatch.setattr(settings, "processing_chunk_min_bytes", 4 * 8 * 8 * 4)
     data = np.arange(depth * 8 * 8, dtype=np.float32).reshape(depth, 8, 8)
     model = load_model(tiny_conv_model, format_version="latest")
-    torchscript = model.weights.torchscript
-    assert torchscript is not None
-    model.weights = v0_5.WeightsDescr(
-        torchscript=torchscript.model_copy(update={"parent": None})
-    )
     with (
         dask.config.set(scheduler="synchronous"),
         patch.object(

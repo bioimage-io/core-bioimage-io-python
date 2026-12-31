@@ -11,10 +11,16 @@ from bioimageio.spec.model import v0_4, v0_5
 from .._model_adapter import ArrayModelAdapter, FallbackModelAdapter
 from ..common import SupportedWeightsFormat
 
+
+class TorchscriptUnavailableError(RuntimeError):
+    """The installed PyTorch does not provide the requested TorchScript operation."""
+
+
 # Known weight formats in order of priority
 # First match wins
 DEFAULT_WEIGHT_FORMAT_PRIORITY_ORDER: tuple[SupportedWeightsFormat, ...] = (
     "pytorch_state_dict",
+    "pytorch_export",
     "tensorflow_saved_model_bundle",
     "torchscript",
     "onnx",
@@ -78,8 +84,7 @@ def create_model_adapter(
         return FallbackModelAdapter(model_description, adapters, devices=devices)
 
     assert errors
-    if len(weight_format_priority_order) == 1:
-        assert len(errors) == 1
+    if len(errors) == 1:
         raise errors[0]
 
     else:
@@ -102,6 +107,12 @@ def _create_weight_format_adapter(
         from .pytorch_backend import PytorchModelAdapter
 
         return PytorchModelAdapter(model_description, devices=devices)
+    elif wf == "pytorch_export":
+        assert isinstance(model_description, v0_5.ModelDescr)
+        assert model_description.weights.pytorch_export is not None
+        from .pytorch_export_backend import PytorchExportModelAdapter
+
+        return PytorchExportModelAdapter(model_description, devices=devices)
     elif wf == "tensorflow_saved_model_bundle":
         assert weights.tensorflow_saved_model_bundle is not None
         from .tensorflow_backend import create_tf_model_adapter

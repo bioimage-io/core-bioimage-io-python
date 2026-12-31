@@ -221,7 +221,7 @@ def test_cli_predict_example_sha256(unet2d_nuclei_broad_model: str, tmp_path: Pa
 @pytest.mark.parametrize(
     "weight_args,expected_formats",
     [
-        pytest.param([], {"onnx", "pytorch_state_dict", "torchscript"}, id="all"),
+        pytest.param([], {"onnx", "pytorch_state_dict"}, id="all"),
         pytest.param(
             ["--weight_format", "pytorch_state_dict"],
             {"pytorch_state_dict"},
@@ -253,6 +253,43 @@ def test_cli_test_weight_formats(
     )
     assert ret.returncode == 0, ret.stdout
     assert reproduced_weight_formats(summary) == expected_formats
+
+
+def test_cli_pytorch_export(tiny_conv_model: str, tmp_path: Path):
+    exported = tmp_path / "exported"
+    conversion = run_subprocess(
+        [
+            "bioimageio",
+            "add-weights",
+            tiny_conv_model,
+            str(exported),
+            "--source-format",
+            "pytorch_state_dict",
+            "--target-format",
+            "pytorch_export",
+        ],
+        cwd=tmp_path,
+    )
+    assert conversion.returncode == 0, conversion.stdout
+    assert (exported / "weights.pt2").is_file(), conversion.stdout
+
+    summary = tmp_path / "summary.json"
+    ret = run_subprocess(
+        [
+            "bioimageio",
+            "test",
+            str(exported),
+            "--weight-format",
+            "pytorch_export",
+            "--devices",
+            "cpu",
+            "--summary",
+            str(summary),
+        ],
+        cwd=tmp_path,
+    )
+    assert ret.returncode == 0, ret.stdout
+    assert reproduced_weight_formats(summary) == {"pytorch_export"}
 
 
 @pytest.mark.parametrize(

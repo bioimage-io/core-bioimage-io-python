@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import traceback
+from collections.abc import Callable
+from importlib import import_module
+from typing import cast
 
 from loguru import logger
 from pydantic import DirectoryPath
@@ -10,9 +13,33 @@ from bioimageio.spec import (
     load_model_description,
     save_bioimageio_package_as_folder,
 )
-from bioimageio.spec.model.v0_5 import ModelDescr, WeightsFormat
+from bioimageio.spec.model.v0_5 import ModelDescr, SpecificWeightsDescr, WeightsFormat
 
 from .._resource_tests import load_description_and_test
+from ..backends import TorchscriptUnavailableError
+from ..common import SupportedWeightsFormat
+
+_CONVERSIONS: tuple[
+    tuple[WeightsFormat, SupportedWeightsFormat, str, str, dict[str, bool]], ...
+] = (
+    ("pytorch_state_dict", "pytorch_export", "pytorch_to_export", "weights.pt2", {}),
+    (
+        "pytorch_state_dict",
+        "torchscript",
+        "pytorch_to_torchscript",
+        "weights_torchscript.pt",
+        {"use_tracing": False},
+    ),
+    (
+        "pytorch_state_dict",
+        "torchscript",
+        "pytorch_to_torchscript",
+        "weights_torchscript_traced.pt",
+        {"use_tracing": True},
+    ),
+    ("pytorch_state_dict", "onnx", "pytorch_to_onnx", "weights.onnx", {}),
+    ("torchscript", "onnx", "torchscript_to_onnx", "weights.onnx", {}),
+)
 
 
 def add_weights(
@@ -24,20 +51,20 @@ def add_weights(
     verbose: bool = False,
     allow_tracing: bool = True,
 ) -> ModelDescr | InvalidDescr:
-    """Convert model weights to other formats and add them to the model description
+    """Convert model weights to other formats and add them to the model description.
 
     Args:
-        output_path: Path to save updated model package to.
-        source_format: convert from a specific weights format.
-                       Default: choose automatically from any available.
-        target_format: convert to a specific weights format.
-                       Default: attempt to convert to any missing format.
-        verbose: log more (error) output
-        allow_tracing: allow conversion to torchscript by tracing if scripting fails.
+        output_path: Path to save the updated model package to.
+        source_format: Convert from a specific weights format.
+                       By default, choose from the available formats.
+        target_format: Convert to a specific weights format.
+                       By default, attempt to convert to all missing formats.
+        verbose: Log more information about conversion errors.
+        allow_tracing: Convert to TorchScript by tracing if scripting fails.
 
     Returns:
-        A (potentially invalid) model copy stored at `output_path` with added weights if any conversion was possible.
-
+        A model copy stored at `output_path` with any newly converted weights and
+        their validation results.
     """
     if not isinstance(model_descr, ModelDescr):
         if model_descr.type == "model" and not isinstance(model_descr, InvalidDescr):
@@ -48,134 +75,91 @@ def add_weights(
 
         raise TypeError(type(model_descr))
 
-    # save model to local folder
+    if source_format == "torchscript" or target_format == "torchscript":
+        from ..backends.torchscript_backend import get_torchscript_api
+
+        if source_format == "torchscript":
+            _ = get_torchscript_api("load")
+        if target_format == "torchscript":
+            try:
+                _ = get_torchscript_api("script")
+            except TorchscriptUnavailableError:
+                if not allow_tracing:
+                    raise
+
+                _ = get_torchscript_api("trace")
+
     output_path = save_bioimageio_package_as_folder(
         model_descr, output_path=output_path
     )
-    # reload from local folder to make sure we do not edit the given model
     model_descr = load_model_description(
         output_path, perform_io_checks=False, format_version="latest"
     )
+    available = (
+        set(model_descr.weights.available_formats)
+        if source_format is None
+        else {source_format}
+    )
+    missing = (
+        model_descr.weights.missing_formats
+        if target_format is None
+        else {target_format}
+    )
 
-    if source_format is None:
-        available = set(model_descr.weights.available_formats)
-    else:
-        available = {source_format}
+    added: list[SupportedWeightsFormat] = []
+    for source, target, module, filename, options in _CONVERSIONS:
+        if source not in available or target not in missing:
+            continue
+        if options.get("use_tracing") and not allow_tracing:
+            continue
 
-    if target_format is None:
-        missing = set(model_descr.weights.missing_formats)
-    else:
-        missing = {target_format}
-
-    originally_missing = set(missing)
-
-    if "pytorch_state_dict" in available and "torchscript" in missing:
-        logger.info(
-            "Attempting to convert 'pytorch_state_dict' weights to 'torchscript'."
-        )
-        from .pytorch_to_torchscript import convert
-
+        logger.info("Attempting to convert '{}' weights to '{}'.", source, target)
         try:
-            torchscript_weights_path = output_path / "weights_torchscript.pt"
-            model_descr.weights.torchscript = convert(
-                model_descr,
-                output_path=torchscript_weights_path,
-                use_tracing=False,
+            convert = cast(
+                Callable[..., SpecificWeightsDescr],
+                import_module(f".{module}", __package__).convert,
             )
-        except Exception as e:
+            kwargs = {**options, "verbose": verbose} if target == "onnx" else options
+            weights = convert(model_descr, output_path / filename, **kwargs)
+        except TorchscriptUnavailableError as exc:
+            logger.info("Skipping TorchScript conversion. {}", exc)
+        except Exception as exc:
             if verbose:
-                traceback.print_exception(type(e), e, e.__traceback__)
+                traceback.print_exception(exc)
 
-            logger.error(e)
+            logger.error(exc)
         else:
-            available.add("torchscript")
-            missing.discard("torchscript")
-
-    if allow_tracing and "pytorch_state_dict" in available and "torchscript" in missing:
-        logger.info(
-            "Attempting to convert 'pytorch_state_dict' weights to 'torchscript' by tracing."
-        )
-        from .pytorch_to_torchscript import convert
-
-        try:
-            torchscript_weights_path = output_path / "weights_torchscript_traced.pt"
-
-            model_descr.weights.torchscript = convert(
-                model_descr,
-                output_path=torchscript_weights_path,
-                use_tracing=True,
-            )
-        except Exception as e:
-            if verbose:
-                traceback.print_exception(type(e), e, e.__traceback__)
-
-            logger.error(e)
-        else:
-            available.add("torchscript")
-            missing.discard("torchscript")
-
-    if "pytorch_state_dict" in available and "onnx" in missing:
-        logger.info("Attempting to convert 'pytorch_state_dict' weights to 'onnx'.")
-        from .pytorch_to_onnx import convert
-
-        try:
-            onnx_weights_path = output_path / "weights.onnx"
-
-            model_descr.weights.onnx = convert(
-                model_descr,
-                output_path=onnx_weights_path,
-                verbose=verbose,
-            )
-        except Exception as e:
-            if verbose:
-                traceback.print_exception(type(e), e, e.__traceback__)
-
-            logger.error(e)
-        else:
-            available.add("onnx")
-            missing.discard("onnx")
-
-    if "torchscript" in available and "onnx" in missing:
-        logger.info("Attempting to convert 'torchscript' weights to 'onnx'.")
-        from .torchscript_to_onnx import convert
-
-        try:
-            onnx_weights_path = output_path / "weights.onnx"
-            model_descr.weights.onnx = convert(
-                model_descr,
-                output_path=onnx_weights_path,
-                verbose=verbose,
-            )
-        except Exception as e:
-            if verbose:
-                traceback.print_exception(type(e), e, e.__traceback__)
-
-            logger.error(e)
-        else:
-            available.add("onnx")
-            missing.discard("onnx")
+            setattr(model_descr.weights, target, weights)
+            available.add(target)
+            missing.discard(target)
+            added.append(target)
 
     if missing:
         logger.warning(
-            f"Converting from any of the available weights formats {available} to any"
-            + f" of {missing} failed or is not yet implemented. Please create an issue"
-            + " at https://github.com/bioimage-io/core-bioimage-io-python/issues/new/choose"
-            + " if you would like bioimageio.core to support a particular conversion."
+            "Conversion from {} to {} failed or is unavailable.", available, missing
         )
 
-    if originally_missing == missing:
+    if not added:
         logger.warning("failed to add any converted weights")
         return model_descr
-    else:
-        logger.info("added weights formats {}", originally_missing - missing)
-        # resave model with updated rdf.yaml
-        _ = save_bioimageio_package_as_folder(model_descr, output_path=output_path)
-        tested_model_descr = load_description_and_test(
-            model_descr, format_version="latest", expected_type="model"
-        )
-        if not isinstance(tested_model_descr, ModelDescr):
-            logger.error(
-                f"The updated model description at {output_path} did not pass testing."
-            )
 
-        return tested_model_descr
+    logger.info("added weights formats {}", added)
+    _ = save_bioimageio_package_as_folder(model_descr, output_path=output_path)
+    tested = load_model_description(
+        output_path, format_version="latest", perform_io_checks=True
+    )
+    for weight_format in added:
+        result = load_description_and_test(
+            tested, weight_format=weight_format, expected_type="model"
+        )
+        if isinstance(result, InvalidDescr):
+            return result
+        assert isinstance(result, ModelDescr)
+        tested = result
+
+    if tested.validation_summary.status != "passed":
+        logger.error(
+            "The updated model description at {} did not pass testing.", output_path
+        )
+
+    return tested

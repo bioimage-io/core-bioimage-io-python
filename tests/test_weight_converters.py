@@ -7,9 +7,13 @@ import pytest
 
 from bioimageio.spec import load_model_description
 from bioimageio.spec.model import v0_5
+from tests.conftest import torchscript_available
 from tests.utils import model_sha256
 
 
+@pytest.mark.skipif(
+    not torchscript_available, reason="TorchScript requires PyTorch <2.16"
+)
 def test_pytorch_to_torchscript(any_torch_model, tmp_path):
     from bioimageio.core import test_model
     from bioimageio.core.weight_converters.pytorch_to_torchscript import convert
@@ -59,6 +63,9 @@ def test_pytorch_to_onnx(convert_to_onnx, tmp_path):
     assert summary.status == "passed", summary.display()
 
 
+@pytest.mark.skipif(
+    not torchscript_available, reason="TorchScript requires PyTorch <2.16"
+)
 def test_torchscript_to_onnx(unet2d_nuclei_broad_model, tmp_path):
     from bioimageio.core import test_model
     from bioimageio.core.weight_converters.torchscript_to_onnx import convert

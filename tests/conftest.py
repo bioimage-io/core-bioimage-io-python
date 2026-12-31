@@ -32,6 +32,7 @@ except ImportError:
     torch = None
     torch_version = None
 skip_torch = torch is None
+torchscript_available = callable(getattr(getattr(torch, "jit", None), "load", None))
 
 try:
     import onnxruntime  # type: ignore
@@ -84,7 +85,6 @@ def tiny_conv_model(tmp_path_factory: TempPathFactory) -> str:
     np.save(path / "input.npy", data)
     np.save(path / "output.npy", 2 * data + 1)
     torch.save(conv.state_dict(), path / "weights.pth")
-    torch.jit.save(torch.jit.script(conv), str(path / "weights.pt"))
     _ = (path / "README.md").write_text("# Validation\n", encoding="utf-8")
 
     input_id = v0_5.TensorId("input")
@@ -141,13 +141,36 @@ def tiny_conv_model(tmp_path_factory: TempPathFactory) -> str:
                 ),
                 pytorch_version=version,
             ),
-            torchscript=v0_5.TorchscriptWeightsDescr(
-                source=path / "weights.pt",
-                pytorch_version=version,
-                parent="pytorch_state_dict",
-            ),
         ),
     )
+    _ = save_bioimageio_package_as_folder(model, output_path=path)
+    return str(path / "bioimageio.yaml")
+
+
+@fixture(scope="session")
+def tiny_conv_model_with_torchscript(
+    tiny_conv_model: str, tmp_path_factory: TempPathFactory
+) -> str:
+    from bioimageio.core.weight_converters.pytorch_to_torchscript import convert
+
+    path = tmp_path_factory.mktemp("tiny-conv-torchscript")
+    model = load_model_description(tiny_conv_model, format_version="latest")
+    model.weights.torchscript = convert(
+        model, path / "weights.pt", devices=["cpu"], use_tracing=False
+    )
+    _ = save_bioimageio_package_as_folder(model, output_path=path)
+    return str(path / "bioimageio.yaml")
+
+
+@fixture(scope="session")
+def tiny_conv_model_with_export(
+    tiny_conv_model: str, tmp_path_factory: TempPathFactory
+) -> str:
+    from bioimageio.core.weight_converters.pytorch_to_export import convert
+
+    path = tmp_path_factory.mktemp("tiny-conv-export")
+    model = load_model_description(tiny_conv_model, format_version="latest")
+    model.weights.pytorch_export = convert(model, path / "weights.pt2")
     _ = save_bioimageio_package_as_folder(model, output_path=path)
     return str(path / "bioimageio.yaml")
 
@@ -267,7 +290,7 @@ TORCH_MODELS = (
 )
 TORCHSCRIPT_MODELS = (
     []
-    if torch is None
+    if not torchscript_available
     else [
         "unet2d_multi_tensor",
         "unet2d_nuclei_broad_model",

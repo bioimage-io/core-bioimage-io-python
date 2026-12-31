@@ -132,6 +132,7 @@ def enable_determinism(
     if (
         weight_formats is None
         or "pytorch_state_dict" in weight_formats
+        or "pytorch_export" in weight_formats
         or "torchscript" in weight_formats
     ):
         try:
@@ -406,6 +407,11 @@ def _test_in_env(
 
         if weight_format == "pytorch_state_dict":
             wf = descr.weights.pytorch_state_dict
+        elif weight_format == "pytorch_export":
+            if isinstance(descr, v0_4.ModelDescr):
+                raise ValueError("PyTorch Export weights require model format 0.5.19.")
+
+            wf = descr.weights.pytorch_export
         elif weight_format == "torchscript":
             wf = descr.weights.torchscript
         elif weight_format == "keras_hdf5":

@@ -104,6 +104,22 @@ in the model description to its image path.
 When you pass an open prediction pipeline to `predict`, compute the result with
 `output_sample.as_numpy()` before closing the pipeline.
 
+## Export PyTorch weights
+
+The `pytorch_export` format stores a PyTorch `ExportedProgram` in a `.pt2` archive. Core exports on CPU for models with required tensor inputs and a forward pass that `torch.export` can capture.
+
+```bash
+bioimageio add-weights model/bioimageio.yaml exported-model --source-format pytorch_state_dict --target-format pytorch_export
+bioimageio test exported-model --weight-format pytorch_export
+```
+
+Use the `pytorch_version` recorded in the weights description to reproduce the export runtime. A package that only provides TorchScript weights can be converted to ONNX in an environment with PyTorch <2.16.
+
+```bash
+bioimageio add-weights model/bioimageio.yaml converted-model --source-format torchscript --target-format onnx
+```
+
+
 ## More resources { #other-bioimageiocore-functionality }
 
 ### CLI commands { #cli-bioimageio-commands }

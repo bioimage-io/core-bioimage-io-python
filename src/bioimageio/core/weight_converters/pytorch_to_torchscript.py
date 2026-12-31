@@ -2,16 +2,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 import torch
-from torch.jit import ScriptModule
 
 from bioimageio.spec._internal.version_type import Version
 from bioimageio.spec.model.v0_5 import ModelDescr, TorchscriptWeightsDescr
 
 from .. import __version__
 from ..backends.pytorch_backend import get_devices, load_torch_model
+from ..backends.torchscript_backend import get_torchscript_api
 
 
 def convert(
@@ -47,18 +46,19 @@ def convert(
             "The provided model does not have weights in the pytorch state dict format"
         )
 
-    input_data = model_descr.get_input_test_arrays()
+    compile_model = get_torchscript_api("trace" if use_tracing else "script")
+    input_arrays = model_descr.get_input_test_arrays()
     devices = get_devices(devices)
 
     with torch.no_grad():
-        input_data = [torch.from_numpy(inp).to(device=devices[0]) for inp in input_data]
+        input_data = [
+            torch.from_numpy(inp).to(device=devices[0]) for inp in input_arrays
+        ]
         model = load_torch_model(
             state_dict_weights_descr, load_state=True, devices=devices
         )
-        scripted_model: ScriptModule | tuple[Any, ...] = (  # pyright: ignore[reportUnknownVariableType]
-            torch.jit.trace(model, input_data)
-            if use_tracing
-            else torch.jit.script(model)
+        scripted_model = (
+            compile_model(model, input_data) if use_tracing else compile_model(model)
         )
         assert not isinstance(scripted_model, tuple), scripted_model
 

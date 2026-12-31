@@ -17,6 +17,7 @@ SupportedWeightsFormat: TypeAlias = Literal[
     "keras_hdf5",
     "keras_v3",
     "onnx",
+    "pytorch_export",
     "pytorch_state_dict",
     "tensorflow_saved_model_bundle",
     "torchscript",

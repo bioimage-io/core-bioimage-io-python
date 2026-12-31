@@ -25,6 +25,7 @@ from ._resource_tests import test_description
 WeightFormatArgAll = Literal[
     "keras_hdf5",
     "onnx",
+    "pytorch_export",
     "pytorch_state_dict",
     "tensorflow_saved_model_bundle",
     "torchscript",
@@ -33,6 +34,7 @@ WeightFormatArgAll = Literal[
 WeightFormatArgAny = Literal[
     "keras_hdf5",
     "onnx",
+    "pytorch_export",
     "pytorch_state_dict",
     "tensorflow_saved_model_bundle",
     "torchscript",

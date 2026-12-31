@@ -38,8 +38,10 @@ jobs:
           - python-version: '3.12'
             numpy-version: 2
             spec-from-main: true
+            torch-version: '2.15.*'
           - python-version: '3.13'
             numpy-version: 2
+            torch-version: '2.16.*'
             run-expensive-tests: true
             report-coverage: true
             save-cache: true
@@ -60,7 +62,9 @@ jobs:
         run: |
           pip install --upgrade pip
           # TensorFlow 2.22 wheels require the NumPy 2 C API.
-          pip install -e .[dev,partners] numpy==${{matrix.numpy-version}}.* "${{ matrix.numpy-version == 1 && 'tensorflow<2.22' || 'tensorflow' }}"
+          pip install -e .[dev,partners] numpy==${{matrix.numpy-version}}.* \
+            "${{ matrix.numpy-version == 1 && 'tensorflow<2.22' || 'tensorflow' }}" \
+            "${{ matrix.torch-version && format('torch=={0}', matrix.torch-version) || 'torch' }}"
       - name: Pyright
         if: matrix.run-expensive-tests # pyright is not expensive, but we only want to run it once due to otherwise inconsistent typing
         run: |

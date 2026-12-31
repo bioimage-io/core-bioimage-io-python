@@ -51,35 +51,18 @@ class TorchNNModuleLike(Protocol):
         return self
 
 
-class PytorchModelAdapter(LocalModelAdapter[torch.device, nn.Module]):
+class TorchModelAdapter(LocalModelAdapter[torch.device, nn.Module]):
     def __init__(
         self,
         model_description: AnyModelDescr,
         mode: Literal["eval", "train"] = "eval",
         devices: Sequence[str] | None = None,
     ):
-        weights = model_description.weights.pytorch_state_dict
-        if weights is None:
-            raise ValueError("No `pytorch_state_dict` weights found")
-
-        self._weights = weights
         self._mode: Literal["eval", "train"] = mode
         super().__init__(model_description=model_description, devices=devices)
 
     def _parse_devices(self, devices: Sequence[str] | None) -> Sequence[torch.device]:
         return get_devices(devices)
-
-    def _init_model_on_device(self, device: torch.device) -> nn.Module:
-        model = load_torch_model(self._weights, load_state=True, devices=[device])
-
-        if self._mode == "eval":
-            model = model.eval()
-        elif self._mode == "train":
-            model = model.train()
-        else:
-            assert_never(self._mode)
-
-        return model
 
     def _forward_impl(
         self,
@@ -129,6 +112,33 @@ class PytorchModelAdapter(LocalModelAdapter[torch.device, nn.Module]):
         _ = gc.collect()  # deallocate memory
         if device.type == "cuda":
             torch.cuda.empty_cache()  # release reserved memory
+
+
+class PytorchModelAdapter(TorchModelAdapter):
+    def __init__(
+        self,
+        model_description: AnyModelDescr,
+        mode: Literal["eval", "train"] = "eval",
+        devices: Sequence[str] | None = None,
+    ):
+        weights = model_description.weights.pytorch_state_dict
+        if weights is None:
+            raise ValueError("No `pytorch_state_dict` weights found")
+
+        self._weights = weights
+        super().__init__(model_description, mode=mode, devices=devices)
+
+    def _init_model_on_device(self, device: torch.device) -> nn.Module:
+        model = load_torch_model(self._weights, load_state=True, devices=[device])
+
+        if self._mode == "eval":
+            model = model.eval()
+        elif self._mode == "train":
+            model = model.train()
+        else:
+            assert_never(self._mode)
+
+        return model
 
 
 def load_torch_model(

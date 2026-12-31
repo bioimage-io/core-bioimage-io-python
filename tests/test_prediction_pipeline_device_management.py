@@ -6,6 +6,7 @@ from xarray.testing import assert_allclose  # pyright: ignore[reportUnknownVaria
 from bioimageio.core.common import SupportedWeightsFormat
 from bioimageio.spec.model.v0_4 import ModelDescr as ModelDescr04
 from bioimageio.spec.model.v0_5 import ModelDescr
+from tests.conftest import torchscript_available
 from tests.utils import model_sha256
 
 
@@ -75,6 +76,9 @@ def test_device_management_torchscript(any_torchscript_model: Path, device: str)
     _test_device_management(any_torchscript_model, "torchscript", device=device)
 
 
+@pytest.mark.skipif(
+    not torchscript_available, reason="TorchScript requires PyTorch <2.16"
+)
 def test_torchscript_mps_with_float64_constant(tiny_conv_model: str, tmp_path: Path):
     _ = pytest.importorskip("torch")
     import torch
@@ -95,7 +99,10 @@ def test_torchscript_mps_with_float64_constant(tiny_conv_model: str, tmp_path: P
 
     # Tracing embeds the Python floats as float64 scalar tensors in the graph.
     weights = tmp_path / "weights.pt"
-    torch.jit.save(torch.jit.trace(affine, torch.ones((1, 1, 8, 8))), str(weights))
+    from bioimageio.core.backends.torchscript_backend import get_torchscript_api
+
+    traced = get_torchscript_api("trace")(affine, torch.ones((1, 1, 8, 8)))
+    get_torchscript_api("save")(traced, str(weights))
     model = load_description(tiny_conv_model)
     assert isinstance(model, ModelDescr)
     model.weights = WeightsDescr(

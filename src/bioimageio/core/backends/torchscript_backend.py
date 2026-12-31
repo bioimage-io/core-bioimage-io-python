@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import gc
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import Any, Literal
 
 import torch
 from loguru import logger
@@ -13,7 +13,22 @@ from bioimageio.spec.model import v0_4, v0_5
 
 from .._model_adapter import LocalModelAdapter
 from .._utils.type_guards import is_list, is_tuple
+from . import TorchscriptUnavailableError
 from .pytorch_backend import get_devices
+
+
+def get_torchscript_api(
+    name: Literal["load", "save", "script", "trace"],
+) -> Callable[..., Any]:
+    api = getattr(getattr(torch, "jit", None), name, None)
+    if not callable(api):
+        raise TorchscriptUnavailableError(
+            f"TorchScript requires torch.jit.{name}, which is unavailable in PyTorch "
+            + f"{torch.__version__}. Use PyTorch <2.16 for TorchScript weights, "
+            + "or use PyTorch Export or ONNX weights."
+        )
+
+    return api
 
 
 class TorchscriptModelAdapter(LocalModelAdapter[torch.device, Any]):
@@ -28,6 +43,7 @@ class TorchscriptModelAdapter(LocalModelAdapter[torch.device, Any]):
             )
 
         self._weight_descr = model_description.weights.torchscript
+        self._load_torchscript = get_torchscript_api("load")
         super().__init__(model_description=model_description, devices=devices)
 
     def _parse_devices(self, devices: Sequence[str] | None) -> Sequence[torch.device]:
@@ -36,7 +52,7 @@ class TorchscriptModelAdapter(LocalModelAdapter[torch.device, Any]):
     def _init_model_on_device(self, device: torch.device) -> Any:
         reader = self._weight_descr.get_reader()
         try:
-            model = torch.jit.load(reader, map_location=device)
+            model = self._load_torchscript(reader, map_location=device)
         except TypeError as e:
             if (
                 device.type != "mps"
@@ -47,7 +63,7 @@ class TorchscriptModelAdapter(LocalModelAdapter[torch.device, Any]):
             # Direct loading also moves graph constants. Loading on CPU first lets
             # scalar constants stay on CPU when the parameters and buffers move to MPS.
             _ = reader.seek(0)
-            model = torch.jit.load(reader, map_location="cpu").to(device)
+            model = self._load_torchscript(reader, map_location="cpu").to(device)
 
         try:
             model.eval()

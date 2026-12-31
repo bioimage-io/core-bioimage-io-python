@@ -43,9 +43,7 @@ def test_validate_format(model: AnyModelDescr):
 @pytest.mark.parametrize(
     "weight_format,devices,expected_formats",
     [
-        pytest.param(
-            "all", None, {"onnx", "pytorch_state_dict", "torchscript"}, id="all-None"
-        ),
+        pytest.param("all", None, {"onnx", "pytorch_state_dict"}, id="all-None"),
         pytest.param(
             "pytorch_state_dict",
             "cpu",

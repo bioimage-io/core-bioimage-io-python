@@ -2,13 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-
-import torch.jit
+from typing import TYPE_CHECKING
 
 from bioimageio.spec.model.v0_5 import ModelDescr, OnnxWeightsDescr
 
 from ..backends.pytorch_backend import get_devices
+from ..backends.torchscript_backend import get_torchscript_api
 from ._utils_torch_onnx import export_to_onnx
+
+if TYPE_CHECKING:
+    import torch
 
 
 def convert(
@@ -20,7 +23,7 @@ def convert(
     devices: Sequence[str | torch.device] | None = None,
 ) -> OnnxWeightsDescr:
     """
-    Convert model weights from the PyTorch state_dict format to the ONNX format.
+    Convert TorchScript weights to ONNX.
 
     Args:
         model_descr (Union[v0_4.ModelDescr, v0_5.ModelDescr]):
@@ -45,15 +48,15 @@ def convert(
             "The provided model does not have weights in the torchscript format"
         )
 
-    weight_reader = torchscript_descr.get_reader()
-    model = torch.jit.load(weight_reader)  # pyright: ignore[reportUnknownVariableType]
+    load = get_torchscript_api("load")
+    model = load(torchscript_descr.get_reader())
     devices = get_devices(devices)
     model.to(devices[0])
-    model = model.eval()  # pyright: ignore[reportUnknownVariableType]
+    model = model.eval()
 
     return export_to_onnx(
         model_descr,
-        model,  # pyright: ignore[reportUnknownArgumentType]
+        model,
         output_path,
         verbose,
         opset_version,

@@ -12,7 +12,7 @@ To install additional deep learning libraries add `pytorch`, `onnxruntime`, `ker
 
 Deep learning frameworks to install alongside `bioimageio.core` include
 
-- [PyTorch](https://pytorch.org/get-started/locally/), including TorchScript support
+- [PyTorch](https://pytorch.org/get-started/locally/) supports state dict and PyTorch Export weights. Use PyTorch <2.16 for TorchScript.
 - [TensorFlow](https://www.tensorflow.org/install)
 - [ONNX Runtime](https://onnxruntime.ai/docs/install/#python-installs)
 

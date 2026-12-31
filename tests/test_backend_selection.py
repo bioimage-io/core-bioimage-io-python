@@ -12,6 +12,7 @@ from bioimageio.spec.model import v0_5
 
 FORMATS = [
     ("pytorch_state_dict", "pytorch_backend", "PytorchModelAdapter"),
+    ("pytorch_export", "pytorch_export_backend", "PytorchExportModelAdapter"),
     ("tensorflow_saved_model_bundle", "tensorflow_backend", "create_tf_model_adapter"),
     ("torchscript", "torchscript_backend", "TorchscriptModelAdapter"),
     ("onnx", "onnx_backend", "ONNXModelAdapter"),
